@@ -1,4 +1,9 @@
 #Ignore these files
 projects.md
 plan.md
-projects_tracker.md
+progress_tracker.md
+# log.md
+
+# python
+.venv
+__pycache__
