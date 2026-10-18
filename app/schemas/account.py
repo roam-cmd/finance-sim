@@ -13,3 +13,9 @@ class AccountCreate(AccountBase):
 
 class AccountResponse(AccountBase):
     id: int
+
+
+class AccountUpdate(BaseModel):
+    username: str | None = None
+    email: EmailStr | None = None
+    age: int | None = None

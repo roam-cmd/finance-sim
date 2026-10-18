@@ -2,8 +2,11 @@
 projects.md
 plan.md
 progress_tracker.md
+.env
 # log.md
 
 # python
 .venv
 __pycache__
+.agents
+.continue

@@ -1,7 +1,17 @@
 from fastapi import FastAPI
 from app.routers.account import router as account_router
+from contextlib import asynccontextmanager
+from app.core.database import init_db
+from app.models.account import AccountTable
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.get("/")

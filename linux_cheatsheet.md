@@ -6,6 +6,9 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `docker build -t <image-name> .`
   - **Meaning:** Instructs Docker to build an image from a `Dockerfile` in the current directory (`.`) and tags it with a human-readable name.
   - **Use Case:** Used to bake our Python/FastAPI application and its dependencies into a reproducible, portable container image (`finance-sim`).
+- `docker compose up -d --build`
+  - **Meaning:** Reads `docker-compose.yml`, forces Docker to rebuild service images (`--build`) with updated code/dependencies, and boots all multi-container services in detached background mode (`-d`).
+  - **Use Case:** Used when dependencies (`requirements.txt`) change to ensure our backend image has the new packages while orchestrating PostgreSQL alongside it.
 
 ## 2. Python Virtual Environments (`uv`)
 - `uv venv`
@@ -17,6 +20,12 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `uv pip install -r requirements.txt`
   - **Meaning:** Reads the text file and installs all listed dependencies directly into the active virtual environment.
   - **Use Case:** Used to install `fastapi`, `uvicorn`, `sqlmodel`, and `pydantic[email]` locally.
+- `uv lock`
+  - **Meaning:** Resolves all direct and indirect dependencies and writes a deterministic, cross-platform lockfile (`uv.lock`).
+  - **Use Case:** Equivalent to generating `package-lock.json` in Node.js, pinning exact versions and hashes for bulletproof production builds.
+- `uv sync`
+  - **Meaning:** Synchronizes the environment precisely with `uv.lock`, adding missing packages and removing extraneous ones.
+  - **Use Case:** Equivalent to `npm ci` in Node.js, ensuring an exact, reproducible environment across all machines.
 - `uv run <command>`
   - **Meaning:** Automatically detects the `.venv`, activates it temporarily, runs the specified command, and safely exits.
   - **Use Case:** Used to safely start the local dev server (`uv run uvicorn app.main:app --reload`) without needing to manually run `source` first.
