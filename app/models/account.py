@@ -6,4 +6,4 @@ class AccountTable(SQLModel, table=True):
     username: str
     email: str
     age: int
-    password: str
+    hashed_password: str

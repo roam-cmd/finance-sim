@@ -1,0 +1,24 @@
+name: finance-simulator
+
+services:
+  db:
+    image: postgres:16
+    container_name: postgres-dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - vessel:/var/lib/postgresql/data
+    env_file:
+      - .env
+
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    env_file:
+      - .env
+
+volumes:
+  vessel:
