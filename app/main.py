@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from app.routers.account import router as account_router
+from app.routers.auth import router as auth_router
 from contextlib import asynccontextmanager
 from app.core.database import init_db
 from app.models.account import AccountTable
@@ -20,3 +21,4 @@ def health_check():
 
 
 app.include_router(account_router, prefix="/user")
+app.include_router(auth_router)

@@ -9,6 +9,18 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `docker compose up -d --build`
   - **Meaning:** Reads `docker-compose.yml`, forces Docker to rebuild service images (`--build`) with updated code/dependencies, and boots all multi-container services in detached background mode (`-d`).
   - **Use Case:** Used when dependencies (`requirements.txt`) change to ensure our backend image has the new packages while orchestrating PostgreSQL alongside it.
+- `docker compose logs <service> --tail <N>`
+  - **Meaning:** Fetches the last `N` lines of stdout/stderr logs from a specific running or stopped container service.
+  - **Use Case:** Used to inspect unhandled exceptions and full Python tracebacks when the API returns `500 Internal Server Error`.
+- `docker compose down -v`
+  - **Meaning:** Stops running services, removes their containers and networks, and destroys all attached named volumes (`-v`).
+  - **Use Case:** Used in development to wipe stale PostgreSQL data and force a fresh database schema rebuild when columns change without a migration tool.
+- `docker compose up -d`
+  - **Meaning:** Creates and boots up all defined multi-container services in the background (detached mode) using existing images.
+  - **Use Case:** Used to start the stack or spin up a clean database after wiping old volumes.
+- `docker compose exec <service> <command>`
+  - **Meaning:** Executes an interactive or one-off command directly inside an actively running container.
+  - **Use Case:** Used to inspect files, permissions, and processes inside the `db` container (`docker compose exec db ls -ld /var/lib/postgresql/data`).
 
 ## 2. Python Virtual Environments (`uv`)
 - `uv venv`
@@ -30,7 +42,16 @@ This document tracks all the shell commands, their meanings, and the specific us
   - **Meaning:** Automatically detects the `.venv`, activates it temporarily, runs the specified command, and safely exits.
   - **Use Case:** Used to safely start the local dev server (`uv run uvicorn app.main:app --reload`) without needing to manually run `source` first.
 
-## 3. File Permissions
+## 3. File Permissions & User Identities
+- `id`
+  - **Meaning:** Prints real and effective user ID (`uid`), group ID (`gid`), and all supplemental groups for the active user.
+  - **Use Case:** Used to verify our host user identity (`roam`, UID 1000) and check administrative (`wheel`) and Docker group privileges.
+- `ls -ld <path>`
+  - **Meaning:** Lists detailed directory metadata (permissions, owner, group) for the target folder itself (`-d`) instead of listing its contents.
+  - **Use Case:** Used to inspect directory ownership (`postgres:postgres`) and permission bits (`drwx------` / 700) on database directories.
+- `sudo ls /var/lib/docker/volumes`
+  - **Meaning:** Runs the list command with elevated root privileges to bypass the restrictive 700 permissions on `/var/lib/docker/`.
+  - **Use Case:** Used to locate where Docker physically stores the underlying directory for our named volume (`finance-simulator_vessel`) on the Linux host filesystem.
 - `chmod +x <filename>`
   - **Meaning:** Changes the file mode to add the executable (`+x`) permission.
   - **Use Case:** Used to tell the Linux kernel that our `backup.sh` text file is allowed to be executed as a program.

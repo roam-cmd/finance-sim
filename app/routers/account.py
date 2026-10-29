@@ -1,3 +1,6 @@
+from starlette.status import HTTP_403_FORBIDDEN
+from app.core.security import get_current_user
+from app.services.account import password_service
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlmodel import Session, select
 from app.models.account import AccountTable
@@ -11,11 +14,26 @@ router = APIRouter()
 def CreateAccountRouter(
     account_in: AccountCreate, session: Session = Depends(get_session)
 ):
-    account = AccountTable.model_validate(account_in)
+
+    existing_account = session.exec(
+        select(AccountTable).where(AccountTable.email == account_in.email)
+    ).first()
+
+    if existing_account:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered"
+        )
+
+    account = AccountTable.model_validate(password_service(account_in))
     session.add(account)
     session.commit()
     session.refresh(account)
     return account
+
+
+@router.get("/me", response_model=AccountResponse)
+def GetCurrentUserProfile(current_user: AccountTable = Depends(get_current_user)):
+    return current_user
 
 
 @router.get(
@@ -70,13 +88,21 @@ def AccountUpdateRouter(
 
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
-def AccountDeleteRouter(account_id: int, session: Session = Depends(get_session)):
+def AccountDeleteRouter(
+    account_id: int,
+    session: Session = Depends(get_session),
+    current_user: AccountTable = Depends(get_current_user),
+):
+
     account = session.get(AccountTable, account_id)
 
     if not account:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Account not found"
         )
+
+    if current_user.id != account.id:
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="Not Authorized.")
 
     session.delete(account)
     session.commit()

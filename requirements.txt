@@ -3,5 +3,6 @@ uvicorn
 sqlmodel
 pydantic[email]
 psycopg[binary]
-passlib[bcrypt]
+bcrypt
 pyjwt
+python-multipart
