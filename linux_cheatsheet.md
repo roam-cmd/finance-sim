@@ -12,6 +12,15 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `docker compose logs <service> --tail <N>`
   - **Meaning:** Fetches the last `N` lines of stdout/stderr logs from a specific running or stopped container service.
   - **Use Case:** Used to inspect unhandled exceptions and full Python tracebacks when the API returns `500 Internal Server Error`.
+- `docker compose logs -f <service> --tail <N>`
+  - **Meaning:** Follows (`-f`) live container log streams in real-time, starting from the last `N` lines.
+  - **Use Case:** Used while actively testing endpoints in the browser/Swagger UI to see instant tracebacks the second a request fails.
+- `docker compose logs <service> | grep -C <N> "<pattern>"`
+  - **Meaning:** Pipes container logs to `grep` to filter for `<pattern>`, including `<N>` lines of context (`-C`) before and after each match.
+  - **Use Case:** Used to filter out library internal noise and jump straight to the application code lines (`grep -C 3 "app/"`) in a massive Python traceback.
+- `docker compose logs <service> | less`
+  - **Meaning:** Pipes container logs into the interactive `less` terminal pager, enabling arrow-key scrolling and in-terminal search (`/` to search, `n` for next match, `q` to quit).
+  - **Use Case:** Used to inspect long crash logs without overflowing the terminal scrollback buffer.
 - `docker compose down -v`
   - **Meaning:** Stops running services, removes their containers and networks, and destroys all attached named volumes (`-v`).
   - **Use Case:** Used in development to wipe stale PostgreSQL data and force a fresh database schema rebuild when columns change without a migration tool.
@@ -41,6 +50,9 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `uv run <command>`
   - **Meaning:** Automatically detects the `.venv`, activates it temporarily, runs the specified command, and safely exits.
   - **Use Case:** Used to safely start the local dev server (`uv run uvicorn app.main:app --reload`) without needing to manually run `source` first.
+- `uv run --env-file .env uvicorn app.main:app --reload`
+  - **Meaning:** Uses `uv` to load environment variables from `.env` directly into the operating system process environment before launching Uvicorn with hot-reloading.
+  - **Use Case:** Used for local development to inject environment variables at the process level without needing to install optional third-party Python packages like `python-dotenv`.
 
 ## 3. File Permissions & User Identities
 - `id`
@@ -78,3 +90,9 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `crontab -e`
   - **Meaning:** Opens the current user's cron table for editing.
   - **Use Case:** Used to schedule our backup script to run automatically every single night at 3:30 AM using the expression `30 3 * * *`.
+
+## 8. Version Control (Git)
+- `git merge <branch>`
+  - **Meaning:** Joins development histories together by integrating commits from the specified branch into the current checked-out branch. If the current branch has no diverging commits, Git performs a "Fast-forward" merge by advancing the branch pointer directly.
+  - **Use Case:** Used to bring all completed Milestone 2 backend code and documentation from `start/core-compose` into `start/CI-CD&EC2` with a clean fast-forward.
+

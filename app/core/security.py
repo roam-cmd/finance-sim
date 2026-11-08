@@ -55,12 +55,12 @@ def get_current_user(
     except jwt.PyJWTError:
         raise credentials_exception
 
-    user_id: str | None = decoded_jwt.get("sub")
+    account_id: str | None = decoded_jwt.get("sub")
 
-    if user_id is None:
+    if account_id is None:
         raise credentials_exception
 
-    account = session.get(AccountTable, int(user_id))
+    account = session.get(AccountTable, int(account_id))
 
     if account is None:
         raise credentials_exception
