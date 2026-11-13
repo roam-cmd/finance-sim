@@ -27,6 +27,9 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `docker compose up -d`
   - **Meaning:** Creates and boots up all defined multi-container services in the background (detached mode) using existing images.
   - **Use Case:** Used to start the stack or spin up a clean database after wiping old volumes.
+- `docker compose up -d <service>`
+  - **Meaning:** Creates and starts only the specified container service (e.g., `docker compose up -d db` for PostgreSQL) in detached mode, leaving other services stopped.
+  - **Use Case:** Essential for the hybrid dev setup where you run the database in Docker while developing and debugging the backend locally on the host.
 - `docker compose exec <service> <command>`
   - **Meaning:** Executes an interactive or one-off command directly inside an actively running container.
   - **Use Case:** Used to inspect files, permissions, and processes inside the `db` container (`docker compose exec db ls -ld /var/lib/postgresql/data`).
@@ -53,6 +56,15 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `uv run --env-file .env uvicorn app.main:app --reload`
   - **Meaning:** Uses `uv` to load environment variables from `.env` directly into the operating system process environment before launching Uvicorn with hot-reloading.
   - **Use Case:** Used for local development to inject environment variables at the process level without needing to install optional third-party Python packages like `python-dotenv`.
+- `uv run pytest`
+  - **Meaning:** Automatically executes the pytest test runner inside the virtual environment, discovering and running all tests matching `test_*.py`.
+  - **Use Case:** Used to execute unit and integration test suites instantly from the terminal without manual browser clicks.
+- `uv run pytest -v -s`
+  - **Meaning:** Runs pytest in verbose mode (`-v`) showing each test's name and status, and disables stdout capturing (`-s`) so `print()` statements appear live.
+  - **Use Case:** Used when debugging failing tests to inspect test setup, intermediate variables, and tracebacks.
+- `uv run --env-file .env python -m pytest`
+  - **Meaning:** Runs pytest as a Python module (`-m`) while injecting environment variables directly from `.env`, ensuring both `app` module imports (`sys.path`) and database connection strings are available.
+  - **Use Case:** The standard, full command to run backend test suites locally against a test database without environment or path errors.
 
 ## 3. File Permissions & User Identities
 - `id`

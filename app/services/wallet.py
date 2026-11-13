@@ -57,9 +57,9 @@ def transfer_funds(
 
     if sender_wallet.balance < transfer_in.amount:
         raise AppError("Not enough money to send", 400)
-    else:
-        sender_wallet.balance -= transfer_in.amount
-        recipient_wallet.balance += transfer_in.amount
+
+    sender_wallet.balance -= transfer_in.amount
+    recipient_wallet.balance += transfer_in.amount
 
     response = TransferResponse(
         sender_id=sender_account.id,
