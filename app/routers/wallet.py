@@ -1,3 +1,4 @@
+from app.core.limiter import limiter
 from app.services.wallet import get_wallet_by_account_id
 from app.services.wallet import get_all_wallets
 from app.schemas.wallet import WalletResponse
@@ -6,7 +7,7 @@ from app.schemas.wallet import TransferResponse
 from app.core.security import get_current_user, get_session
 from app.models.account import AccountTable
 from app.schemas.wallet import TransferRequest
-from fastapi import Depends, status, APIRouter, Header
+from fastapi import Depends, status, APIRouter, Header, Request
 from sqlmodel import Session
 
 router = APIRouter()
@@ -17,7 +18,9 @@ router = APIRouter()
     response_model=TransferResponse,
     status_code=status.HTTP_200_OK,
 )
+@limiter.limit("10/minute")
 def TransferFundsRouter(
+    request: Request,
     transfer_in: TransferRequest,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     session: Session = Depends(get_session),
@@ -28,10 +31,16 @@ def TransferFundsRouter(
 
 
 @router.get(
-    "/", response_model=list[WalletResponse], status_code=status.HTTP_200_OK,
+    "/",
+    response_model=list[WalletResponse],
+    status_code=status.HTTP_200_OK,
 )
+@limiter.limit("10/minute")
 def GetAllWalletRouter(
-    offset: int = 0, limit: int = 10, session: Session = Depends(get_session)
+    request: Request,
+    offset: int = 0,
+    limit: int = 10,
+    session: Session = Depends(get_session),
 ):
     wallets = get_all_wallets(session, offset, limit)
 
@@ -41,7 +50,10 @@ def GetAllWalletRouter(
 @router.get(
     "/{account_id}", response_model=WalletResponse, status_code=status.HTTP_200_OK
 )
-def GetWalletRouter(account_id: int, session: Session = Depends(get_session)):
+@limiter.limit("10/minute")
+def GetWalletRouter(
+    request: Request, account_id: int, session: Session = Depends(get_session)
+):
     wallet = get_wallet_by_account_id(session, account_id)
 
     return wallet

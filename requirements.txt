@@ -7,3 +7,4 @@ bcrypt
 pyjwt
 python-multipart
 pytest[httpx2]
+slowapi

@@ -1,17 +1,20 @@
+from app.core.limiter import limiter
 from sqlmodel import select, Session
 from app.schemas.account import TokenResponse
 from app.core.security import create_access_token, verify_password
 from app.models.account import AccountTable
 from starlette.status import HTTP_200_OK
 from app.core.database import get_session
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
 
 router = APIRouter()
 
 
 @router.post("/auth/login", response_model=TokenResponse, status_code=HTTP_200_OK)
+@limiter.limit("5/minute")
 def CreateToken(
+    request: Request,
     session: Session = Depends(get_session),
     form_data: OAuth2PasswordRequestForm = Depends(),
 ):

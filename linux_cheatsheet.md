@@ -41,6 +41,9 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `source .venv/bin/activate`
   - **Meaning:** Modifies the current terminal session's `$PATH` to prioritize the virtual environment's binaries over the global ones.
   - **Use Case:** Used before installing packages or running the server so the terminal knows to look inside `.venv` first.
+- `uv pip install <package>`
+  - **Meaning:** Installs a specific third-party package directly from PyPI into the active virtual environment (`.venv`).
+  - **Use Case:** Used to install new runtime dependencies like `slowapi` on-the-fly without waiting to run a full requirements sync.
 - `uv pip install -r requirements.txt`
   - **Meaning:** Reads the text file and installs all listed dependencies directly into the active virtual environment.
   - **Use Case:** Used to install `fastapi`, `uvicorn`, `sqlmodel`, and `pydantic[email]` locally.
