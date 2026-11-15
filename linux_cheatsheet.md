@@ -2,6 +2,13 @@
 
 This document tracks all the shell commands, their meanings, and the specific use cases encountered during the project.
 
+## 0. Shell Operators & Process Control (Bash)
+- `<command> &`
+  - **Meaning:** Forks the command into the background as an asynchronous job, freeing the interactive terminal prompt immediately.
+  - **Use Case:** Used to run long-running tasks in the background; must be quoted if present in branch names or arguments (`git push origin "branch&name"`) to prevent accidental command splitting.
+- `git push origin "<branch-name>"`
+  - **Meaning:** Quotes the target branch argument to prevent Bash from interpreting special metacharacters like `&`, `;`, or spaces as shell operators.
+
 ## 1. Docker Fundamentals
 - `COPY --from=<image> <source> <dest>` (Dockerfile directive)
   - **Meaning:** Copies files or binaries directly from a separate image (or build stage) into the current container image.
