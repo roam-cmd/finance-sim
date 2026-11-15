@@ -3,6 +3,12 @@
 This document tracks all the shell commands, their meanings, and the specific use cases encountered during the project.
 
 ## 1. Docker Fundamentals
+- `COPY --from=<image> <source> <dest>` (Dockerfile directive)
+  - **Meaning:** Copies files or binaries directly from a separate image (or build stage) into the current container image.
+  - **Use Case:** Used to pull the pre-compiled `uv` binary from `ghcr.io/astral-sh/uv:latest` without running slow package manager installs.
+- `uv sync --frozen --no-install-project --no-dev`
+  - **Meaning:** Installs only production dependencies from `uv.lock` into `.venv`, skipping development packages (`--no-dev`) and skipping application source installation (`--no-install-project`).
+  - **Use Case:** Used in Dockerfile builds to maximize layer caching so dependency installation is skipped when only application code changes.
 - `docker build -t <image-name> .`
   - **Meaning:** Instructs Docker to build an image from a `Dockerfile` in the current directory (`.`) and tags it with a human-readable name.
   - **Use Case:** Used to bake our Python/FastAPI application and its dependencies into a reproducible, portable container image (`finance-sim`).
@@ -41,6 +47,15 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `source .venv/bin/activate`
   - **Meaning:** Modifies the current terminal session's `$PATH` to prioritize the virtual environment's binaries over the global ones.
   - **Use Case:** Used before installing packages or running the server so the terminal knows to look inside `.venv` first.
+- `uv init --bare`
+  - **Meaning:** Initializes a minimal `pyproject.toml` specification file in the current working directory without generating unwanted stub files or scaffolding.
+  - **Use Case:** Used to transition our repository from a legacy `requirements.txt` into modern PEP 621 packaging.
+- `uv add <package>`
+  - **Meaning:** Resolves a dependency, adds it to `[project.dependencies]` in `pyproject.toml`, and immediately updates `uv.lock`.
+  - **Use Case:** Used to declare production runtime packages (`fastapi`, `sqlmodel`, `bcrypt`, `slowapi`).
+- `uv add --dev <package>`
+  - **Meaning:** Declares a package strictly in the development dependency group (`[dependency-groups] dev`) in `pyproject.toml`.
+  - **Use Case:** Used for testing frameworks (`pytest[httpx2]`) so they are excluded from lean production Docker builds.
 - `uv pip install <package>`
   - **Meaning:** Installs a specific third-party package directly from PyPI into the active virtual environment (`.venv`).
   - **Use Case:** Used to install new runtime dependencies like `slowapi` on-the-fly without waiting to run a full requirements sync.
