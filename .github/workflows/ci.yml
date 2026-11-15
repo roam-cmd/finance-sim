@@ -1,0 +1,49 @@
+on:
+  push:
+    branches: [main, "start/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    # 1. HELPER CONTAINER 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: finance-sim-db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: verynicepassword
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # 2. RUNNER ENVIRONMENT (Variables that Python / Pytest read)
+    env:
+      DATABASE_URL: postgresql://postgres:verynicepassword@localhost:5432/finance-sim-db
+      SECRET_KEY: "YmlyZHNzcGVha3Jlc3VsdGV2ZW50dWFsbHlmdXJuaXR1cmVodW5ncnlyZXNwZWN0c2k="
+      ALGORITHM: "HS256"
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+
+    # 3. STEPS 
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run Pytest Suite
+        run: uv run python -m pytest
