@@ -11,13 +11,13 @@ from fastapi import APIRouter, Depends, status, Request
 from sqlmodel import Session
 from app.models.account import AccountTable
 from app.schemas.account import AccountCreate, AccountResponse, AccountUpdate
-from app.main import limiter
+from app.core.limiter import limiter
 
 router = APIRouter()
 
 
 @router.post("/", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
-@limiter.limit("5/")
+@limiter.limit("5/minute")
 def CreateAccountRouter(
     request: Request, account_in: AccountCreate, session: Session = Depends(get_session)
 ):
