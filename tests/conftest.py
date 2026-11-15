@@ -18,7 +18,6 @@ def setup_database():
 
         if not account_1:
             account_1_payload = AccountCreate(
-                id=1,
                 username="test_1_account",
                 email="test_1_account@gmail.com",
                 age=21,
@@ -31,7 +30,6 @@ def setup_database():
 
         if not account_2:
             account_2_payload = AccountCreate(
-                id=2,
                 username="test_2_account",
                 email="test_2_account@gmail.com",
                 age=21,
