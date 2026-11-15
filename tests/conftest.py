@@ -21,7 +21,7 @@ def setup_database():
                 username="test_1_account",
                 email="test_1_account@gmail.com",
                 age=21,
-                hashed_password="string",
+                password="string",
             )
 
             create_account(session, account_1_payload)
@@ -33,7 +33,7 @@ def setup_database():
                 username="test_2_account",
                 email="test_2_account@gmail.com",
                 age=21,
-                hashed_password="string",
+                password="string",
             )
 
             create_account(session, account_2_payload)
