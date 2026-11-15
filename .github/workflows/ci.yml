@@ -47,3 +47,28 @@ jobs:
 
       - name: Run Pytest Suite
         run: uv run python -m pytest
+
+  build-and-push:
+    needs: test                     # <--- Only run if the 'test' job passed!
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write               # <--- Grants permission to push to ghcr.io
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}  # Built-in automatic token!
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository }}:latest
