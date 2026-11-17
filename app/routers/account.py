@@ -1,38 +1,38 @@
-from starlette.status import HTTP_403_FORBIDDEN
-from app.core.security import get_current_user
-from app.services.account import password_service
-from fastapi import APIRouter, Depends, status, HTTPException
-from sqlmodel import Session, select
+from app.services.account import find_account_by_email
+from app.services.account import (
+    update_account,
+    delete_account,
+    get_all_accounts,
+    get_account,
+    create_account,
+)
+from app.core.security import get_current_user, get_session
+from fastapi import APIRouter, Depends, status, Request
+from sqlmodel import Session
 from app.models.account import AccountTable
 from app.schemas.account import AccountCreate, AccountResponse, AccountUpdate
-from app.core.database import get_session
+from app.core.limiter import limiter
 
 router = APIRouter()
 
 
 @router.post("/", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
 def CreateAccountRouter(
-    account_in: AccountCreate, session: Session = Depends(get_session)
+    request: Request, account_in: AccountCreate, session: Session = Depends(get_session)
 ):
+    find_account_by_email(session, account_in)
 
-    existing_account = session.exec(
-        select(AccountTable).where(AccountTable.email == account_in.email)
-    ).first()
+    account_created = create_account(session, account_in)
 
-    if existing_account:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered"
-        )
-
-    account = AccountTable.model_validate(password_service(account_in))
-    session.add(account)
-    session.commit()
-    session.refresh(account)
-    return account
+    return account_created
 
 
 @router.get("/me", response_model=AccountResponse)
-def GetCurrentUserProfile(current_user: AccountTable = Depends(get_current_user)):
+@limiter.limit("5/minute")
+def GetCurrentUserProfile(
+    request: Request, current_user: AccountTable = Depends(get_current_user)
+):
     return current_user
 
 
@@ -41,23 +41,24 @@ def GetCurrentUserProfile(current_user: AccountTable = Depends(get_current_user)
     response_model=AccountResponse,
     status_code=status.HTTP_200_OK,
 )
-def GetAccountRouter(account_id: int, session: Session = Depends(get_session)):
-    account = session.get(AccountTable, account_id)
-
-    if not account:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Account not found"
-        )
+@limiter.limit("5/minute")
+def GetAccountRouter(
+    request: Request, account_id: int, session: Session = Depends(get_session)
+):
+    account = get_account(session, account_id)
 
     return account
 
 
 @router.get("/", response_model=list[AccountResponse], status_code=status.HTTP_200_OK)
+@limiter.limit("5/minute")
 def GetAllAccountsRouter(
-    offset: int = 0, limit: int = 10, session: Session = Depends(get_session)
+    request: Request,
+    offset: int = 0,
+    limit: int = 10,
+    session: Session = Depends(get_session),
 ):
-    statement = select(AccountTable).offset(offset).limit(limit)
-    accounts = session.exec(statement).all()
+    accounts = get_all_accounts(session, offset, limit)
 
     return accounts
 
@@ -67,42 +68,25 @@ def GetAllAccountsRouter(
     response_model=AccountResponse,
     status_code=status.HTTP_200_OK,
 )
+@limiter.limit("5/minute")
 def AccountUpdateRouter(
-    account_id: int, account_in: AccountUpdate, session: Session = Depends(get_session)
+    request: Request,
+    account_id: int,
+    account_in: AccountUpdate,
+    session: Session = Depends(get_session),
+    current_user: AccountTable = Depends(get_current_user),
 ):
-    account = session.get(AccountTable, account_id)
+    account_updated = update_account(session, account_in, account_id, current_user.id)
 
-    if not account:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Account not found"
-        )
-
-    update_data = account_in.model_dump(exclude_unset=True)
-
-    for key, value in update_data.items():
-        setattr(account, key, value)
-
-    session.commit()
-    session.refresh(account)
-    return account
+    return account_updated
 
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("5/minute")
 def AccountDeleteRouter(
+    request: Request,
     account_id: int,
     session: Session = Depends(get_session),
     current_user: AccountTable = Depends(get_current_user),
 ):
-
-    account = session.get(AccountTable, account_id)
-
-    if not account:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Account not found"
-        )
-
-    if current_user.id != account.id:
-        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="Not Authorized.")
-
-    session.delete(account)
-    session.commit()
+    delete_account(session, account_id, current_user)
