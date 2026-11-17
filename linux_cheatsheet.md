@@ -197,6 +197,9 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `export TERM=xterm-256color`
   - **Meaning:** Overrides the terminal emulator identifier for the active shell session with a standard ANSI/xterm profile found in all Linux distributions.
   - **Use Case:** Used to fix `ncurses: cannot initialize terminal type ($TERM="xterm-kitty")` when SSHing from Kitty/Alacritty into a minimal server.
+- `echo 'export TERM=xterm-256color' >> ~/.bashrc`
+  - **Meaning:** Appends the terminal environment variable permanently to the bash shell startup script.
+  - **Use Case:** Prevents `ncurses: cannot initialize terminal type` from ever appearing on new SSH logins.
 - `cat << 'EOF' | sudo tee <filepath>`
   - **Meaning:** Streams a multiline heredoc (`<< 'EOF'`) into standard input of `sudo tee`, writing the content with root permissions without needing an interactive text editor.
   - **Use Case:** Used to write systemd unit files (`/etc/systemd/system/finance-sim.service`) cleanly on remote cloud servers without terminal rendering issues.
@@ -208,4 +211,35 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `docker run --network host <image>`
   - **Meaning:** Attaches the container directly to the host's network namespace instead of creating an isolated Docker bridge network.
   - **Use Case:** Used in `finance-sim.service` so FastAPI can communicate directly with PostgreSQL on `127.0.0.1:5432` without complex bridge networking.
+
+## 14. Web Servers & Reverse Proxies (Nginx)
+- `sudo apt install -y nginx`
+  - **Meaning:** Installs the high-performance Nginx HTTP web server and reverse proxy package via APT.
+  - **Use Case:** Used to install Nginx on our EC2 server to manage public web ports (80/443).
+- `sudo nginx -t`
+  - **Meaning:** Tests the Nginx configuration files for syntax errors, missing semicolons, or invalid directives without restarting or interrupting active connections.
+  - **Use Case:** Mandatory safety command run before applying any Nginx reverse proxy configuration change.
+- `sudo systemctl reload nginx`
+  - **Meaning:** Instructs the running Nginx master process to hot-reload configuration files gracefully, spawning new worker processes while allowing old workers to finish existing requests without dropping traffic.
+  - **Use Case:** Used to activate reverse proxy rules without taking the web server offline.
+- `sudo tail -f /var/log/nginx/access.log`
+  - **Meaning:** Streams incoming HTTP client requests arriving at the Nginx web server in real time.
+  - **Use Case:** Used to verify that external traffic is hitting Nginx and to see client IPs and HTTP response status codes.
+- `sudo tail -f /var/log/nginx/error.log`
+  - **Meaning:** Streams web server and upstream connection error logs in real time.
+  - **Use Case:** Used to diagnose upstream connection refused errors (`502 Bad Gateway`) if the backend service crashes or fails to listen on port 8000.
+
+## 15. TLS/SSL & Automated Certificate Management (Certbot)
+- `sudo apt install -y certbot python3-certbot-nginx`
+  - **Meaning:** Installs the Electronic Frontier Foundation's Certbot CLI tool alongside its automated Nginx web server integration plugin.
+  - **Use Case:** Used to automate obtaining and installing Let's Encrypt TLS/SSL certificates on EC2.
+- `sudo certbot --nginx -d <domain>`
+  - **Meaning:** Prompts Certbot to authenticate domain ownership via the ACME protocol, download an official Let's Encrypt SSL certificate, automatically edit Nginx configs to listen on Port 443 with modern TLS parameters, and configure an automatic HTTP-to-HTTPS 301 redirect.
+  - **Use Case:** Single-command setup for production HTTPS on Nginx (`sudo certbot --nginx -d assaycoin.duckdns.org`).
+- `sudo certbot renew --dry-run`
+  - **Meaning:** Simulates the background certificate renewal process without actually modifying or renewing active certificates on disk.
+  - **Use Case:** Used to verify that automated cron/systemd renewal timers will succeed before certificates expire.
+- `systemctl list-timers | grep certbot`
+  - **Meaning:** Checks systemd's active timer schedules to verify that the automated certbot renewal daemon is scheduled and active.
+  - **Use Case:** Confirms zero-maintenance certificate renewal is operational on the server.
 
