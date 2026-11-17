@@ -44,6 +44,8 @@ This document is an exhaustive, chronological reproduction manual for the **Fina
    - [6.4 Zero-Downtime Hot Reloading & Production Verification](#64-zero-downtime-hot-reloading--production-verification)
    - [6.5 Dynamic DNS Domain Configuration (DuckDNS)](#65-dynamic-dns-domain-configuration-duckdns)
    - [6.6 Automated SSL/TLS Encryption (Certbot & Let's Encrypt)](#66-automated-ssltls-encryption-certbot--lets-encrypt)
+   - [6.7 Production Host Maintenance: Log Rotation & Docker Log Capping](#67-production-host-maintenance-log-rotation--docker-log-capping)
+   - [6.8 Cold Reboot Survivability Verification](#68-cold-reboot-survivability-verification)
 7. [Appendix: Troubleshooting & Edge-Case Playbook](#appendix-troubleshooting--edge-case-playbook)
 
 ---
@@ -703,9 +705,11 @@ To enable the GitHub Actions runner to connect securely to the target EC2 instan
 
 ### 4.3 Security Group Network Firewall Rules
 Configure the Virtual Private Cloud (VPC) Security Group with three strict ingress rules:
-- **Rule 1 (SSH):** Type: `SSH`, Port: `22`, Source: **`My IP`** (prevents global brute-force attacks).
-- **Rule 2 (HTTP):** Type: `HTTP`, Port: `80`, Source: **`0.0.0.0/0`** (public web traffic).
-- **Rule 3 (HTTPS):** Type: `HTTPS`, Port: `443`, Source: **`0.0.0.0/0`** (encrypted web traffic).
+- **Rule 1 (SSH):** Type: `SSH`, Port: `22`
+  - *Beginner Baseline (Manual Setup):* Source: **`My IP`** (restricted to developer's local ISP address during initial configuration).
+  - *Continuous Deployment Upgrade:* Source: **`Anywhere-IPv4` (`0.0.0.0/0`)** (permits ephemeral GitHub Actions runners to connect and execute automated deployment scripts, secured cryptographically by `passwordauthentication no` and RSA private key).
+- **Rule 2 (HTTP):** Type: `HTTP`, Port: `80`, Source: **`0.0.0.0/0`** (public web traffic and ACME domain challenges).
+- **Rule 3 (HTTPS):** Type: `HTTPS`, Port: `443`, Source: **`0.0.0.0/0`** (encrypted public SSL/TLS traffic).
 *(Outbound rules remain default: Allow all traffic).*
 
 ---
@@ -949,6 +953,51 @@ Once the domain is resolving, we provision an official, trusted TLS/SSL certific
    - The browser displays the secure lock icon.
    - Any access to `http://assaycoin.duckdns.org` automatically redirects (HTTP 301) to `https://assaycoin.duckdns.org`.
 
+### 6.7 Production Host Maintenance: Log Rotation & Docker Log Capping
+To prevent unbounded log files from exhausting the root EBS volume (`ENOSPC: no space left on device`):
+
+1. **Verify Nginx Logrotate Configuration:**
+   Inspect `/etc/logrotate.d/nginx`:
+   ```bash
+   cat /etc/logrotate.d/nginx
+   sudo logrotate -d /etc/logrotate.d/nginx
+   ```
+   *Rotates access and error logs daily, compresses with gzip, and retains 14 rotations.*
+
+2. **Configure Global Docker Container Log Capping:**
+   By default, Docker JSON logs are unconstrained. Cap container logs globally at 10 MB per file with 3 rotations (30 MB maximum per container):
+   ```bash
+   cat << 'EOF' | sudo tee /etc/docker/daemon.json
+   {
+     "log-driver": "json-file",
+     "log-opts": {
+       "max-size": "10m",
+       "max-file": "3"
+     }
+   }
+   EOF
+
+   # Reload Docker daemon to apply configuration
+   sudo systemctl reload docker
+   ```
+
+### 6.8 Cold Reboot Survivability Verification
+To ensure high availability and disaster recovery across unannounced cloud hypervisor maintenance or VM restarts:
+
+1. **Trigger Cold Reboot:**
+   ```bash
+   sudo reboot
+   ```
+2. **Post-Boot Verification:**
+   After 60 seconds, reconnect via SSH and verify that all daemons and containers automatically self-healed:
+   ```bash
+   docker ps
+   sudo systemctl status finance-sim
+   ```
+   *Expected state: `postgres-prod` is Up (managed by Docker restart policy `always`), and `finance-sim-api` is Up (supervised by systemd unit `finance-sim.service`).*
+3. **Ingress Check:**
+   Navigate to `https://assaycoin.duckdns.org/docs` in the browser and verify that FastAPI Swagger UI immediately serves on HTTPS with zero manual intervention.
+
 ---
 
 ## Appendix: Troubleshooting & Edge-Case Playbook
@@ -960,3 +1009,4 @@ Once the domain is resolving, we provision an official, trusted TLS/SSL certific
 | `WARNING: terminal is not fully functional` when running `systemctl status` | Command opens the `less` pager over an unconfigured SSH terminal. | Press `Enter`, exit with `q`, and use `--no-pager` on command invocations (e.g. `journalctl -u finance-sim --no-pager`). |
 | Rate-limiter blocks all users with `429 Too Many Requests` | Nginx reverse proxy omits `X-Forwarded-For`, causing `slowapi` to treat all global requests as originating from `127.0.0.1`. | Add `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` to `/etc/nginx/sites-available/default` and run `sudo systemctl reload nginx`. |
 | `psycopg2.OperationalError: could not connect to server: Connection refused` | FastAPI container booted before PostgreSQL was ready, or database is listening on the wrong interface. | Verify database container is running (`docker ps`), verified socket binding is `127.0.0.1:5432`, and ensure container uses `--network host`. |
+| `dial tcp ...:22: i/o timeout` in GitHub Actions deploy job | AWS EC2 Security Group inbound rule for SSH (Port 22) is restricted to "My IP", silently dropping incoming packets from GitHub's dynamic runner IPs. | In AWS EC2 Console $\to$ Security Groups $\to$ Edit Inbound Rules: change SSH Port 22 source from "My IP" to `Anywhere-IPv4` (`0.0.0.0/0`). |

@@ -57,7 +57,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [37. Database Transaction Atomicity: Single Unit of Work vs. Multi-Commit Vulnerabilities in Financial Systems](#37-database-transaction-atomicity-single-unit-of-work-vs.-multi-commit-vulnerabilities-in-financial-systems)
   - [38. Automated Testing Foundations: Unit Testing, Test Fixtures, and the Shift-Left Principle in Backend APIs](#38-automated-testing-foundations-unit-testing-test-fixtures-and-the-shift-left-principle-in-backend-apis)
   - [72. Pytest Fixtures, conftest.py, and Test Hermeticity: Database Seeding, Setup/Teardown Hooks, and Client Scopes](#72-pytest-fixtures-conftestpy-and-test-hermeticity-database-seeding-setupteardown-hooks-and-client-scopes)
-- **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90)
+- **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91)
   - [39. Docker Base Images](#39-docker-base-images)
   - [40. Attack Surface (Minimal Images vs Full Images)](#40-attack-surface-minimal-images-vs-full-images)
   - [41. Docker Layer Caching](#41-docker-layer-caching)
@@ -81,6 +81,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [82. Local Loopback Socket Binding (127.0.0.1 vs. 0.0.0.0) in Database Containers & Persistent Named Volumes](#82-local-loopback-socket-binding-127001-vs-0000-in-database-containers--persistent-named-volumes)
   - [89. SSH-Based Continuous Deployment (CD): Encrypted Secrets Storage, Ephemeral Runner Authentication, and Zero-Touch Remote Process Orchestration](#89-ssh-based-continuous-deployment-cd-encrypted-secrets-storage-ephemeral-runner-authentication-and-zero-touch-remote-process-orchestration)
   - [90. CI/CD Pipeline Orchestration: Directed Acyclic Graphs (needs), Production Deployment Guards (if: github.ref), and Automated SSH Dispatch](#90-cicd-pipeline-orchestration-directed-acyclic-graphs-needs-production-deployment-guards-if-githubref-and-automated-ssh-dispatch)
+  - [91. Cloud Network Security Groups: Stateful Ingress Filtering, The Dynamic CI/CD Runner Dilemma, and Diagnosing TCP Black-Hole Drops (i/o timeout)](#91-cloud-network-security-groups-stateful-ingress-filtering-the-dynamic-cicd-runner-dilemma-and-diagnosing-tcp-black-hole-drops-io-timeout)
 - **[Tier 6: Security, Cryptography & Identity Management](#tier-6-security,-cryptography--identity-management)** (Concepts #52 – #57, #61 – #64, #75, #79, #88)
   - [52. How Bcrypt Works (Salting, Work Factor, and Verification)](#52-how-bcrypt-works-salting-work-factor-and-verification)
   - [53. Native Bcrypt Implementation vs. Legacy Passlib (The 72-Byte Compatibility Bug)](#53-native-bcrypt-implementation-vs.-legacy-passlib-the-72-byte-compatibility-bug)
@@ -95,12 +96,13 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [75. AWS Identity Architecture: Federated Human Identities (Builder ID/SSO) vs. Programmatic IAM Users, Console Passwords, and Access Keys](#75-aws-identity-architecture-federated-human-identities-builder-idsso-vs-programmatic-iam-users-console-passwords-and-access-keys)
   - [79. SSH Daemon Hardening (sshd_config): Live Introspection (sshd -T), Password Authentication Disabling, and Root Login Restrictions](#79-ssh-daemon-hardening-sshd_config-live-introspection-sshd--t-password-authentication-disabling-and-root-login-restrictions)
   - [88. Automated Public Key Infrastructure (PKI): Certbot, Let's Encrypt, The ACME Protocol (HTTP-01 Challenge), and Automated TLS/SSL Lifecycle Management](#88-automated-public-key-infrastructure-pki-certbot-lets-encrypt-the-acme-protocol-http-01-challenge-and-automated-tlsssl-lifecycle-management)
-- **[Tier 7: Advanced Architecture & Distributed Systems](#tier-7-advanced-architecture--distributed-systems)** (Concepts #58 – #60, #66, #84)
+- **[Tier 7: Advanced Architecture & Distributed Systems](#tier-7-advanced-architecture--distributed-systems)** (Concepts #58 – #60, #66, #84, #92)
   - [58. ActiveRecord vs. Data Mapper Pattern & Separation of Concerns in FastAPI](#58-activerecord-vs.-data-mapper-pattern--separation-of-concerns-in-fastapi)
   - [59. Idempotency & Idempotency Keys in Distributed & Financial Systems](#59-idempotency--idempotency-keys-in-distributed--financial-systems)
   - [60. Financial Transaction Semantics: REST Response Scopes, Client Privacy, and Pull vs. Push Notification Models](#60-financial-transaction-semantics-rest-response-scopes-client-privacy-and-pull-vs.-push-notification-models)
   - [66. Distributed Idempotency State Machines (PENDING, COMPLETED, FAILED), In-Flight Locking, and HTTP 409 Conflict](#66-distributed-idempotency-state-machines-pending-completed-failed-in-flight-locking-and-http-409-conflict)
   - [84. Enterprise Cloud Production Architectures: Amazon ECR, RDS Multi-AZ, AWS Secrets Manager, and ECS Fargate Rolling Updates](#84-enterprise-cloud-production-architectures-amazon-ecr-rds-multi-az-aws-secrets-manager-and-ecs-fargate-rolling-updates)
+  - [92. System Design: Reverse Proxy (Nginx on EC2) vs. Cloud Load Balancer (AWS ALB) — Layer 4 vs. Layer 7 Routing, SSL Offloading, and Production Frontend/API Separation](#92-system-design-reverse-proxy-nginx-on-ec2-vs-cloud-load-balancer-aws-alb--layer-4-vs-layer-7-routing-ssl-offloading-and-production-frontendapi-separation)
 
 ---
 
@@ -2339,6 +2341,40 @@ In YAML (YAML Ain't Markup Language), hierarchy and scoping are defined strictly
 - **`secrets.EC2_*`:** Masked, dynamically decrypted credentials injected into the runner's memory.
 - **`script: |`:** A multi-line string executed sequentially over the established SSH shell on the remote EC2 host. If any command in the script returns a non-zero exit code, the step immediately fails and alerts the engineering team.
 
+### 91. Cloud Network Security Groups: Stateful Ingress Filtering, The Dynamic CI/CD Runner Dilemma, and Diagnosing TCP Black-Hole Drops (i/o timeout)
+
+**Date:** 2026-11-17
+
+**1. Diagnosing Network Errors: `Connection Refused` vs. `i/o timeout` (Black-Hole Drops):**
+When diagnosing network connectivity failures across distributed cloud environments, understanding TCP protocol responses is critical:
+
+| Error Symptom | Technical TCP Phenomenon | Underlying Root Cause |
+|---|---|---|
+| **`Connection Refused` (ECONNREFUSED)** | The target host received the TCP `SYN` packet and actively responded with a TCP `RST` (Reset) packet. | The network route and firewalls are completely open, but **no process is listening** on the target port (e.g., service crashed or bound to wrong socket). |
+| **`i/o timeout` (ETIMEDOUT)** | The client sent a TCP `SYN` packet, received **no response whatsoever**, and retransmitted until the connection timeout fired (typically 30s). | An intermediate firewall or Cloud Security Group is **silently dropping** packets (black-hole packet filtering). |
+
+In our deployment pipeline, the error `dial tcp 13.210.205.57:22: i/o timeout` proved conclusively that the SSH daemon was not refusing the connection; rather, the packet was dropped at the AWS network perimeter before reaching the EC2 hypervisor.
+
+**2. Stateful Firewalls (AWS Security Groups):**
+- Unlike traditional stateless access control lists (NACLs) where both inbound and outbound rules must be manually synchronized, AWS Security Groups are **stateful**:
+  - If an inbound rule allows traffic from an IP (e.g. TCP Port 22), return outbound response packets are automatically permitted regardless of outbound rules.
+  - Inbound rules default to a strict **default deny**: any packet not matching an explicit whitelist rule is silently discarded without generating an ICMP reject notice.
+
+**3. The Dynamic CI/CD Runner Dilemma:**
+During Milestone 3, we hardened the EC2 Security Group by restricting SSH (Port 22) to `"My IP"` (the developer's local ISP home IP address).
+- **The Operational Conflict:** When GitHub Actions executes the `deploy` job, it runs on an ephemeral virtual machine provisioned on-demand from Microsoft Azure / GitHub runner pools.
+- These runners possess dynamically assigned public IP addresses that change on every single run.
+- Because the runner's source IP is not `"My IP"`, the AWS Security Group silently dropped the SSH SYN packet, triggering the 30-second `i/o timeout`.
+
+**4. Production Resolution Strategies:**
+
+| Strategy | Implementation | Security & Operational Trade-offs |
+|---|---|---|
+| **Anywhere-IPv4 (`0.0.0.0/0`) + SSH Hardening** *(Current)* | Allow Port 22 from `0.0.0.0/0` in Security Group; enforce key-only authentication (`passwordauthentication no`) on OpenSSH server. | **High convenience, strong cryptographic security.** Attackers cannot brute-force passwords; only clients with the private `.pem` key (you and GitHub Secrets) can authenticate. Port 22 is exposed to internet port scanners. |
+| **Ephemeral IP Whitelisting (Just-In-Time Ingress)** | Workflow queries runner's public IP (`curl https://ifconfig.me`), uses AWS CLI in a pre-step to add rule (`aws ec2 authorize-security-group-ingress`), and deletes it on job completion. | Restricts port 22 access to runner lifespan, but requires AWS IAM credentials configured inside GitHub Secrets. |
+| **AWS Systems Manager (SSM) Session Manager** *(Milestone 6/7)* | EC2 runs the Amazon SSM Agent. GitHub Actions initiates deployment via `aws ssm send-command` using IAM role credentials. | **Zero open inbound ports.** Port 22 can be completely closed in the Security Group. Traffic flows outbound over encrypted HTTPS to AWS SSM. |
+| **VPC Self-Hosted Runners** *(Enterprise)* | Deploy GitHub Actions runner container directly inside private VPC subnet. | Runner communicates with EC2 over private IP (`172.31.x.x`). Zero public internet exposure. |
+
 ---
 
 ## Tier 6: Security, Cryptography & Identity Management
@@ -3283,3 +3319,66 @@ While early prototypes deploy monolithic Docker containers and databases on a si
 
 **3. The Curriculum Philosophy (Why Build by Hand First?):**
 Abstract cloud services (ECS, RDS, Fargate, ALB) solve concrete lower-level problems. By configuring the Linux kernel, process signals (`SIGHUP`), `systemd` init files, socket binding (`127.0.0.1`), and host firewalls manually in Phase 2, developers build the foundational mental models required to configure, debug, and codify cloud infrastructure in Terraform during Phases 3 and 4.
+
+### 92. System Design: Reverse Proxy (Nginx on EC2) vs. Cloud Load Balancer (AWS ALB) — Layer 4 vs. Layer 7 Routing, SSL Offloading, and Production Frontend/API Separation
+
+**Date:** 2026-11-18
+
+**1. The Ingress Routing Landscape (Layer 4 vs. Layer 7):**
+In network architecture, how ingress routers inspect and distribute traffic depends directly on their position within the OSI networking model:
+
+| Dimension | Layer 4 Routing (Transport Layer) | Layer 7 Routing (Application Layer) |
+|---|---|---|
+| **Protocols Inspected** | TCP and UDP headers only. Unaware of HTTP verbs, paths, headers, or payloads. | Complete HTTP and HTTPS stream: URLs, query parameters, cookies, host headers, request bodies. |
+| **Routing Decisions** | Routes traffic strictly based on **Destination IP and Port**. | Routes traffic based on application intent (e.g., `/api/*` to backend, `/` to static frontend, `Host: api.example.com` to microservice). |
+| **Performance & Latency** | Ultra-high throughput (millions of packets/sec), ultra-low latency; packets are forwarded at the kernel/hardware network layer without parsing payloads. | Higher CPU parsing overhead because the proxy must buffer and inspect the HTTP application stream. |
+| **AWS Managed Service** | **AWS NLB** (Network Load Balancer). | **AWS ALB** (Application Load Balancer). |
+| **Open Source Tool** | HAProxy (TCP mode), Envoy, Linux IPVS. | **Nginx** (HTTP mode), Envoy, Traefik, Apache. |
+
+**2. Deep Architectural Comparison: Nginx on EC2 vs. AWS Application Load Balancer (ALB):**
+
+| Architectural Metric | Single-Host Nginx on EC2 *(Current Milestone)* | AWS Managed Application Load Balancer *(Milestone 7)* |
+|---|---|---|
+| **High Availability & Redundancy** | **Single Point of Failure (SPOF):** Nginx runs as a single process on one virtual machine. If the EC2 instance experiences hardware failure, kernel panic, or reboot, all public ingress goes down. | **Multi-AZ Fault Tolerance:** AWS automatically provisions and scales redundant proxy fleets across multiple physical data centers (Availability Zones). Zero single point of failure. |
+| **SSL/TLS Cryptographic Offloading** | **Host CPU Overhead:** Asymmetric cryptographic handshakes (RSA/ECDSA TLS negotiation) consume CPU cycles on the single EC2 instance, competing directly with Python/FastAPI application threads. | **Edge Hardware Acceleration:** ALB terminates SSL at the AWS cloud perimeter using dedicated cryptographic hardware. Decrypted HTTP traffic is forwarded internally to backend tasks over private VPC subnets. |
+| **Certificate Lifecycle Management** | **Host-Level Automation:** Certificates are managed via Certbot and Let's Encrypt stored in `/etc/letsencrypt/` on disk, requiring local cron/systemd renewal daemons. | **Cloud-Managed (ACM):** AWS Certificate Manager issues free public certificates that renew automatically in the cloud with zero server daemons or disk files. |
+| **Horizontal Auto-Scaling** | **Manual Upstream Configuration:** Adding backend servers requires editing `/etc/nginx/nginx.conf` (`upstream backend { server ip1:8000; server ip2:8000; }`) and running `systemctl reload nginx`. | **Dynamic Target Group Integration:** Seamlessly integrates with AWS Auto Scaling Groups (ASG) and ECS Fargate. When container tasks scale out from 2 to 20 during traffic spikes, they automatically register with the ALB target group in seconds. |
+| **Health Checks & Circuit Breaking** | Basic active polling requires custom configuration or Nginx Plus (commercial). | Continuously sends synthetic HTTP health probes (e.g. `GET /health`). Unhealthy targets are immediately removed from rotation in milliseconds without user impact. |
+| **DDoS Mitigation & Edge Defense** | The EC2 instance directly receives all flood traffic; high-volume packet floods easily saturate the single network interface card (NIC). | **AWS Shield Standard Integration:** Automatically absorbs Layer 3 and Layer 4 volumetric attacks (SYN floods, UDP reflection) before packets ever reach the application instances. |
+| **Monthly Cost** | **$0.00:** Included within the compute instance. Ideal for Free Tier sandboxes and development. | **~$16.00 to $22.00+ / month:** Charged as a fixed hourly fee plus Load Balancer Capacity Units (LCU) usage. |
+
+**3. Production Frontend and Backend Separation Architecture:**
+In production applications, end-users never access API endpoints or interactive Swagger documentation (`/docs`) at the root domain:
+
+```text
+[ Pattern A: Subdomain Separation ]
+Users ──> https://assaycoin.duckdns.org       ──> AWS CloudFront / S3 / Vercel (React Frontend)
+Users ──> https://api.assaycoin.duckdns.org   ──> AWS ALB / EC2 (FastAPI REST Backend)
+
+[ Pattern B: Path-Based Routing via Ingress ]
+Users ──> https://assaycoin.duckdns.org/api/* ──> Nginx / ALB ──> Port 8000 (FastAPI Backend)
+Users ──> https://assaycoin.duckdns.org/*     ──> Nginx / ALB ──> /var/www/dist (React Static Build)
+```
+
+**4. Why `/docs` is Accessible Now vs. Disabled in Production:**
+- **Developer / Testing Phase (Current State):** Since the frontend game client is not yet built, Swagger UI (`/docs`) acts as the interactive operational cockpit. It allows developers to authenticate, test turn actions, inspect schemas, and verify database state directly over live HTTPS.
+- **Commercial Production Deployment:** For consumer products (banking apps, online games), exposing Swagger UI creates an unnecessary security reconnaissance risk by revealing internal schemas, parameter names, error structures, and validation rules to adversaries.
+- **FastAPI Environment-Gated Disabling:** In production, OpenAPI documentation endpoints are completely unmounted via environment variables:
+  ```python
+  import os
+  from fastapi import FastAPI
+
+  ENV = os.getenv("ENVIRONMENT", "development")
+
+  app = FastAPI(
+      docs_url=None if ENV == "production" else "/docs",
+      redoc_url=None if ENV == "production" else "/redoc",
+      openapi_url=None if ENV == "production" else "/openapi.json",
+  )
+  ```
+  Setting `ENVIRONMENT=production` in the production runtime causes all requests to `/docs` and `/openapi.json` to immediately return `404 Not Found`.
+
+**5. Strategic Roadmap: Why We Use Nginx on EC2 Now and Defer ALB to Milestone 7:**
+- **Financial Guardrails:** An AWS Application Load Balancer carries a fixed hourly cost of ~$16–$22/month, which would immediately violate our $0.01 Zero-Spend Budget Alarm.
+- **Foundational Competence:** Running Nginx on a single EC2 instance provides a robust, $0-cost production-like environment with real SSL termination, client header forwarding (`X-Forwarded-For`), process supervision, and automated CI/CD deployments.
+- **Milestone 7 Alignment:** When the Finance Simulator game engine is fully built and tested, Milestone 7 will formally introduce AWS ECS Fargate, Multi-AZ Target Groups, and Application Load Balancers to demonstrate horizontal scaling without incurring premature infrastructure costs.
