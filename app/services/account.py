@@ -1,3 +1,5 @@
+from app.models.enums import PersonaTypes
+from app.models.inventory_persona import InventoryPersona
 from app.models.wallet import WalletTable
 from app.core.exception import AppError
 from app.models.account import AccountTable
@@ -21,6 +23,12 @@ def create_account(session: Session, account_in: AccountCreate):
 
     new_wallet = WalletTable(account_id=account.id, balance=1000.0)
     session.add(new_wallet)
+
+    default_persona = InventoryPersona(
+        account_id=account.id, persona=PersonaTypes.FRESH_GRADUATE
+    )
+    session.add(default_persona)
+
     session.commit()
     session.refresh(account)
 

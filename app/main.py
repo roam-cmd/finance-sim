@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.limiter import limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
+from app.routers.game import router as game_router
 
 
 @asynccontextmanager
@@ -60,6 +61,7 @@ def app_error_handler(request: Request, exc: AppError):
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
 
-app.include_router(account_router, prefix="/user")
-app.include_router(auth_router)
-app.include_router(wallet_router, prefix="/wallet")
+app.include_router(account_router, prefix="/user", tags=["Users"])
+app.include_router(auth_router, tags=["Auth"])
+app.include_router(wallet_router, prefix="/wallet", tags=["Wallet"])
+app.include_router(game_router, prefix="/games", tags=["Games"])

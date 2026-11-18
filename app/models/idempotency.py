@@ -1,5 +1,4 @@
-from datetime import timezone
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Text
 from sqlmodel import SQLModel, Field
 
