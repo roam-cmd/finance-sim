@@ -12,4 +12,6 @@ def get_session():
 
 
 def init_db():
+    import app.models
+
     SQLModel.metadata.create_all(engine)

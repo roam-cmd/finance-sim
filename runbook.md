@@ -172,7 +172,21 @@ def get_session():
         yield session
 
 def init_db():
+    import app.models  # Central manifest import: guarantees all models register before DDL execution
     SQLModel.metadata.create_all(engine)
+```
+
+#### The Central Model Manifest
+File: `app/models/__init__.py`
+Guarantees all relational models are loaded into `SQLModel.metadata` to prevent `NoReferencedTableError` on foreign keys during `create_all()`:
+```python
+from app.models.account import AccountTable
+from app.models.wallet import WalletTable
+from app.models.idempotency import IdempotencyRecord
+from app.models.game_session import GameSession
+from app.models.player import Player
+from app.models.inventory_persona import InventoryPersona
+from app.models.banks import BankTable
 ```
 
 ### 1.4 Schemas, Models & CRUD Lifecycle
