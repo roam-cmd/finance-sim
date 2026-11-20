@@ -17,7 +17,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [78. Host Firewall Architecture (ufw vs. iptables/nftables), Network Defense-in-Depth, and Binary (GiB) vs. Decimal (GB) Data Units](#78-host-firewall-architecture-ufw-vs-iptablesnftables-network-defense-in-depth-and-binary-gib-vs-decimal-gb-data-units)
   - [80. Process Supervisors & Linux Init Architecture (systemd, PID 1, SIGHUP, Service Unit Files, and journald)](#80-process-supervisors--linux-init-architecture-systemd-pid-1-sighup-service-unit-files-and-journald)
   - [83. Terminal Emulation, Terminfo Databases, and the $TERM="xterm-kitty" ncurses Initialization Error](#83-terminal-emulation-terminfo-databases-and-the-termxterm-kitty-ncurses-initialization-error)
-- **[Tier 2: Python Language & Runtime Foundations](#tier-2-python-language--runtime-foundations)** (Concepts #8 – #16, #65, #67, #99, #100)
+- **[Tier 2: Python Language & Runtime Foundations](#tier-2-python-language--runtime-foundations)** (Concepts #8 – #16, #65, #67, #99, #100, #104)
   - [8. Python Module Import Syntax vs. Linux Paths](#8-python-module-import-syntax-vs.-linux-paths)
   - [9. Executing Inline Python (`python -c`)](#9-executing-inline-python-python--c)
   - [10. Python `setattr` Built-in](#10-python-setattr-built-in)
@@ -31,6 +31,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [67. Asynchronous Concurrency (async/await & The Event Loop) vs. Parallel Execution vs. Distributed Race Conditions](#67-asynchronous-concurrency-asyncawait--the-event-loop-vs-parallel-execution-vs-distributed-race-conditions)
   - [99. Python Static Configuration Mappings (Lookup Tables) vs. Dynamic Class Instantiation, and Dictionary Kwargs Unpacking (`**kwargs`)](#99-python-static-configuration-mappings-lookup-tables-vs-dynamic-class-instantiation-and-dictionary-kwargs-unpacking-kwargs)
   - [100. Circular Array Indexing & The Modulo (`%`) Operator: Off-by-One Alignments, Ring Buffers, and Preventing `IndexError` in Game Rotations](#100-circular-array-indexing--the-modulo--operator-off-by-one-alignments-ring-buffers-and-preventing-indexerror-in-game-rotations)
+  - [104. Python Argument Unpacking Semantics: Positional Iterable (*args) vs. Keyword Mapping (**kwargs), Pydantic BaseModel Instantiation, and .model_dump() Bridging](#104-python-argument-unpacking-semantics-positional-iterable-args-vs-keyword-mapping-kwargs-pydantic-basemodel-instantiation-and-model_dump-bridging)
 - **[Tier 3: HTTP Protocol & Web Networking](#tier-3-http-protocol--web-networking)** (Concepts #17 – #20, #85, #86, #87)
   - [17. HTTP Headers (Request, Response & Metadata)](#17-http-headers-request-response--metadata)
   - [18. Host Binding: `0.0.0.0` vs `127.0.0.1` in Docker Containers](#18-host-binding-0.0.0.0-vs-127.0.0.1-in-docker-containers)
@@ -39,7 +40,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [85. Network Sockets, Interface Binding (127.0.0.1 vs. 0.0.0.0), Docker Host Networking (--network host), and SIGHUP Process Signals](#85-network-sockets-interface-binding-127001-vs-0000-docker-host-networking---network-host-and-sighup-process-signals)
   - [86. Standard Web Ports (Port 80 HTTP vs. Port 443 HTTPS), Browser Defaults, and The Reverse Proxy Architecture](#86-standard-web-ports-port-80-http-vs-port-443-https-browser-defaults-and-the-reverse-proxy-architecture)
   - [87. Nginx Reverse Proxy Configuration (proxy_pass), Client IP Preservation (X-Real-IP, X-Forwarded-For, X-Forwarded-Proto), and Zero-Downtime Hot Reloading](#87-nginx-reverse-proxy-configuration-proxypass-client-ip-preservation-x-real-ip-x-forwarded-for-x-forwarded-proto-and-zero-downtime-hot-reloading)
-- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98)
+- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103)
   - [21. Schema vs. Model Separation](#21-schema-vs.-model-separation)
   - [22. FastAPI Architecture Deep-Dive (The N-Tier Pattern)](#22-fastapi-architecture-deep-dive-the-n-tier-pattern)
   - [23. SQLModel Database Initialization: `create_engine` and `metadata.create_all`](#23-sqlmodel-database-initialization-create_engine-and-metadata.create_all)
@@ -64,6 +65,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [96. Database Transaction Atomicity & Automatic Rollback Mechanics: The Etymology of 'Atomic', Implicit Context Manager Rollback (with Session), and PostgreSQL Connection Resets](#96-database-transaction-atomicity--automatic-rollback-mechanics-the-etymology-of-atomic-implicit-context-manager-rollback-with-session-and-postgresql-connection-resets)
   - [97. Polymorphic Data Modeling in Pydantic: Discriminated Unions (Tagged Unions), Python typing.Literal, and The Anti-Pattern of 'God Objects'](#97-polymorphic-data-modeling-in-pydantic-discriminated-unions-tagged-unions-python-typingliteral-and-the-anti-pattern-of-god-objects)
   - [98. FastAPI OpenAPI Metadata & Router Architecture: tags, prefix, Swagger UI Grouping, and Client SDK Code Generation](#98-fastapi-openapi-metadata--router-architecture-tags-prefix-swagger-ui-grouping-and-client-sdk-code-generation)
+  - [103. SQLAlchemy / SQLModel Object Lifecycle: commit(), expire_on_commit=True, The "Expired" State, and session.refresh()](#103-sqlalchemy--sqlmodel-object-lifecycle-commit-expire_on_committrue-the-expired-state-and-sessionrefresh)
 - **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91)
   - [39. Docker Base Images](#39-docker-base-images)
   - [40. Attack Surface (Minimal Images vs Full Images)](#40-attack-surface-minimal-images-vs-full-images)
@@ -89,7 +91,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [89. SSH-Based Continuous Deployment (CD): Encrypted Secrets Storage, Ephemeral Runner Authentication, and Zero-Touch Remote Process Orchestration](#89-ssh-based-continuous-deployment-cd-encrypted-secrets-storage-ephemeral-runner-authentication-and-zero-touch-remote-process-orchestration)
   - [90. CI/CD Pipeline Orchestration: Directed Acyclic Graphs (needs), Production Deployment Guards (if: github.ref), and Automated SSH Dispatch](#90-cicd-pipeline-orchestration-directed-acyclic-graphs-needs-production-deployment-guards-if-githubref-and-automated-ssh-dispatch)
   - [91. Cloud Network Security Groups: Stateful Ingress Filtering, The Dynamic CI/CD Runner Dilemma, and Diagnosing TCP Black-Hole Drops (i/o timeout)](#91-cloud-network-security-groups-stateful-ingress-filtering-the-dynamic-cicd-runner-dilemma-and-diagnosing-tcp-black-hole-drops-io-timeout)
-- **[Tier 6: Security, Cryptography & Identity Management](#tier-6-security,-cryptography--identity-management)** (Concepts #52 – #57, #61 – #64, #75, #79, #88)
+- **[Tier 6: Security, Cryptography & Identity Management](#tier-6-security,-cryptography--identity-management)** (Concepts #52 – #57, #61 – #64, #75, #79, #88, #102, #105)
   - [52. How Bcrypt Works (Salting, Work Factor, and Verification)](#52-how-bcrypt-works-salting-work-factor-and-verification)
   - [53. Native Bcrypt Implementation vs. Legacy Passlib (The 72-Byte Compatibility Bug)](#53-native-bcrypt-implementation-vs.-legacy-passlib-the-72-byte-compatibility-bug)
   - [54. JWT Authentication Architecture (Stateless Tokens & Password Hashing)](#54-jwt-authentication-architecture-stateless-tokens--password-hashing)
@@ -103,6 +105,8 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [75. AWS Identity Architecture: Federated Human Identities (Builder ID/SSO) vs. Programmatic IAM Users, Console Passwords, and Access Keys](#75-aws-identity-architecture-federated-human-identities-builder-idsso-vs-programmatic-iam-users-console-passwords-and-access-keys)
   - [79. SSH Daemon Hardening (sshd_config): Live Introspection (sshd -T), Password Authentication Disabling, and Root Login Restrictions](#79-ssh-daemon-hardening-sshd_config-live-introspection-sshd--t-password-authentication-disabling-and-root-login-restrictions)
   - [88. Automated Public Key Infrastructure (PKI): Certbot, Let's Encrypt, The ACME Protocol (HTTP-01 Challenge), and Automated TLS/SSL Lifecycle Management](#88-automated-public-key-infrastructure-pki-certbot-lets-encrypt-the-acme-protocol-http-01-challenge-and-automated-tlsssl-lifecycle-management)
+  - [102. FastAPI Route Protection Mechanics: Securing Endpoints via Dependency Injection (Depends(get_current_user)) and the Automatic Swagger UI Security Padlock (🔒) Schema Generation](#102-fastapi-route-protection-mechanics-securing-endpoints-via-dependency-injection-dependsget_current_user-and-the-automatic-swagger-ui-security-padlock--schema-generation)
+  - [105. Turn-Based Domain Authorization: Identity Authentication (AuthN) vs. State-Machine Turn Authorization (AuthZ), Turn-Stealing Prevention, and Actor Invariant Checks](#105-turn-based-domain-authorization-identity-authentication-authn-vs-state-machine-turn-authorization-authz-turn-stealing-prevention-and-actor-invariant-checks)
 - **[Tier 7: Advanced Architecture & Distributed Systems](#tier-7-advanced-architecture--distributed-systems)** (Concepts #58 – #60, #66, #84, #92, #93, #101)
   - [58. ActiveRecord vs. Data Mapper Pattern & Separation of Concerns in FastAPI](#58-activerecord-vs.-data-mapper-pattern--separation-of-concerns-in-fastapi)
   - [59. Idempotency & Idempotency Keys in Distributed & Financial Systems](#59-idempotency--idempotency-keys-in-distributed--financial-systems)
@@ -950,6 +954,151 @@ Assuming `game_in.total_players = 4` and `other_personas = ["FAMILY", "FREELANCE
 | **Bot 2** | $i = 2$ | $2 - 1 = 1$ | $3$ | $1 \pmod 3 = \mathbf{1}$ | `other_personas[1]` (`FREELANCER`) |
 | **Bot 3** | $i = 3$ | $3 - 1 = 2$ | $3$ | $2 \pmod 3 = \mathbf{2}$ | `other_personas[2]` (`DEBT_SURVIVOR`) |
 | **Bot 4 (Hypothetical)** | $i = 4$ | $4 - 1 = 3$ | $3$ | $3 \pmod 3 = \mathbf{0}$ | `other_personas[0]` (`FAMILY` - Wrap-around) |
+
+---
+
+### 104. Python Argument Unpacking Semantics: Positional Iterable (`*args`) vs. Keyword Mapping (`**kwargs`), Pydantic `BaseModel` Instantiation, and `.model_dump()` Bridging
+
+**Date:** 2026-11-20
+
+**1. The Problem: Attempting Concise Response Schema Assembly**
+When returning complex API response schemas (such as `GameSessionResponse`) from an existing database record (such as `GameSession`), developers often seek clean, DRY syntax rather than redundantly retyping every field name:
+```python
+# Monolithic / Verbose:
+return GameSessionResponse(
+    id=current_game.id,
+    status=current_game.status,
+    current_round=current_game.current_round,
+    max_rounds=current_game.max_rounds,
+    current_player_index=current_game.current_player_index,
+    players=players,
+    board=board,
+)
+```
+
+Attempting to unpack the SQLModel object with a single asterisk:
+```python
+# ❌ Triggers HTTP 500 Internal Server Error
+return GameSessionResponse(players=players, board=board, *current_game)
+```
+causes FastAPI to return a `500 Internal Server Error` due to:
+`TypeError: BaseModel.__init__() takes 1 positional argument but 8 were given`.
+
+---
+
+**2. Positional Unpacking (`*`) vs. Keyword / Mapping Unpacking (`**`)**
+
+In Python, the single asterisk (`*`) and double asterisk (`**`) operators have fundamentally different requirements and runtime behaviors:
+
+| Operator | Syntax | Required Data Type | Unpacking Target | Example Output in Call |
+|:---|:---|:---|:---|:---|
+| **`*`** (Single Asterisk) | `*iterable` | Any **Iterable** (`list`, `tuple`, generator, `set`) | Unpacks into **positional arguments** | `func(*[1, 2])` $\implies$ `func(1, 2)` |
+| **`**`** (Double Asterisk) | `**mapping` | Any **Mapping** (`dict`, `Mapping`) | Unpacks into **named keyword arguments** | `func(**{"a": 1})` $\implies$ `func(a=1)` |
+
+---
+
+**3. Under the Hood: Why `*current_game` Triggered HTTP 500**
+
+1. **SQLModel / Pydantic Iterable Protocol:**
+   `SQLModel` models inherit from Pydantic's `BaseModel`. Pydantic implements the iterable protocol (`__iter__`) by yielding `(field_name, field_value)` tuples for each field on the model:
+   ```python
+   list(current_game)
+   # Yields:
+   # [
+   #   ('status', <GameStatus.ACTIVE: 'active'>),
+   #   ('current_round', 1),
+   #   ('max_rounds', 20),
+   #   ('id', 1),
+   #   ('current_player_index', 0),
+   #   ('winner_id', None),
+   #   ('created_at', datetime(...))
+   # ]
+   ```
+2. **Positional Parameter Injection:**
+   Passing `*current_game` instructed Python to unpack all 7 tuples as **positional arguments** to `GameSessionResponse.__init__()`.
+3. **Pydantic's Strict Constructor Signature:**
+   Pydantic's constructor signature is strictly:
+   ```python
+   def __init__(self, /, **data: Any):
+   ```
+   The `/` symbol is Python's **positional-only parameter marker**. It dictates that `self` is the **only** positional argument permitted. Every other attribute must be supplied as a **named keyword argument** (`**data`).
+4. **The Runtime Collision:**
+   When Python evaluated `GameSessionResponse(players=players, board=board, *current_game)`:
+   - Python saw `self` + 7 unpacked tuple positional arguments = 8 positional arguments.
+   - Pydantic raised: `TypeError: BaseModel.__init__() takes 1 positional argument but 8 were given`.
+   - FastAPI caught the uncaught `TypeError` and surfaced an HTTP 500 Internal Server Error.
+
+---
+
+**4. Why `**current_game` Directly Fails with `TypeError`**
+
+Attempting to switch directly to double asterisks:
+```python
+return GameSessionResponse(players=players, board=board, **current_game)
+```
+raises:
+`TypeError: argument after ** must be a mapping, not GameSession`.
+
+Python's `**` operator strictly requires a genuine mapping type implementing `collections.abc.Mapping` (such as a standard Python `dict`). An ORM model instance is a custom Python class object, not a dictionary.
+
+---
+
+**5. How to Achieve the Clean Unpacking You Wanted (The `.model_dump()` Bridge)**
+
+In Pydantic v2 and modern SQLModel, the `.model_dump()` method (previously `.dict()` in Pydantic v1) exports the model's fields and current values into a genuine Python `dict[str, Any]`.
+
+Because `.model_dump()` outputs a standard dictionary, it satisfies Python's `**` mapping requirement:
+
+```python
+return GameSessionResponse(
+    **current_game.model_dump(),
+    players=players,
+    board=board,
+)
+```
+
+**How Python Evaluates This:**
+1. `current_game.model_dump()` returns:
+   ```python
+   {
+       "id": 1,
+       "status": <GameStatus.ACTIVE: "active">,
+       "current_round": 1,
+       "max_rounds": 20,
+       "current_player_index": 0,
+       "winner_id": None,
+       "created_at": datetime(...),
+   }
+   ```
+2. `**` unpacks this dictionary as named keyword arguments (`id=1, status=..., current_round=1, ...`).
+3. Python merges the explicit `players=players` and `board=board` arguments into the constructor call.
+4. Pydantic validates all fields cleanly and constructs `GameSessionResponse` in 4 lines of clean, maintainable code.
+
+---
+
+**6. Defensive Service Design: Primary Key Lookups & 404 Guards**
+
+When retrieving records by primary key in SQLModel, use `session.get(Model, id)` instead of constructing verbose `select` queries:
+
+```python
+def get_game_session_with_id(session: Session, id: int) -> GameSessionResponse:
+    # Clean SQLModel primary-key shorthand:
+    current_game = session.get(GameSession, id)
+
+    # Mandatory HTTP 404 Guard:
+    if not current_game:
+        raise AppError("Game session not found", status_code=404)
+
+    players = session.exec(select(Player).where(Player.game_id == id)).all()
+    board = generate_board()
+
+    return GameSessionResponse(
+        **current_game.model_dump(),
+        players=players,
+        board=board,
+    )
+```
+Without the `if not current_game:` guard, querying an invalid ID causes `current_game` to be `None`. Attempting `None.model_dump()` crashes with an `AttributeError`, exposing an HTTP 500 to the client instead of a semantically correct `HTTP 404 Not Found`.
 
 ---
 ## Tier 3: HTTP Protocol & Web Networking
@@ -2491,6 +2640,125 @@ Instead, automated code generators (such as `openapi-typescript-codegen`, `orval
 
 ---
 
+### 103. SQLAlchemy / SQLModel Object Lifecycle: `commit()`, `expire_on_commit=True`, The "Expired" State, and `session.refresh()`
+
+**Date:** 2026-11-20
+
+The key idea is:
+
+> After `commit()`, SQLAlchemy may mark objects as expired, meaning it no longer trusts the data currently stored in the Python object and may need to fetch it from the database again.
+
+SQLAlchemy, by default, uses a behavior called `expire_on_commit=True`.
+
+This means SQLAlchemy marks the object's loaded attributes as **expired** after the transaction is committed.
+
+It doesn't mean the database row is deleted. It doesn't mean your Python object is deleted. It means SQLAlchemy considers the object's stored values potentially outdated and will reload them when they're accessed again (assuming the object remains associated with a usable session).
+
+---
+
+### 2. What does "expired" actually mean?
+
+SQLAlchemy is essentially saying:
+
+> "This object exists, but I am no longer treating its previously loaded database values as current. If someone asks for those values again, I may need to query the database."
+
+For example, before committing:
+
+```python
+game.id      # 1
+game.status  # "active"
+game.name    # "My Game"
+```
+
+After `session.commit()`, those attributes may be expired.
+
+---
+
+### 3. How does `session.refresh(game)` fix this?
+
+The image shows:
+
+```python
+session.commit()
+session.refresh(game)
+```
+
+`session.commit()`
+Commits your database transaction. By default, SQLAlchemy expires the loaded attributes of objects in the session.
+
+`session.refresh(game)`
+Immediately queries the database again for that particular object and reloads its attributes.
+
+Conceptually, it performs something like:
+
+```sql
+SELECT * FROM game WHERE id = 1;
+```
+
+Then the Python object gets its data loaded again:
+
+```python
+game.id      # 1
+game.status  # "active"
+game.name    # "My Game"
+```
+
+#### The lifecycle
+
+```mermaid
+flowchart TD
+    A["<b>Before commit</b><br>Object has loaded data<br><code>game.status = 'active'</code>"] --> B["<b>session.commit()</b><br><i>Attributes expire</i><br>SQLAlchemy marks the object's loaded data as expired"]
+    B --> C["<b>session.refresh(game)</b><br><i>SELECT query runs</i><br>Fetches the game's data from the database again"]
+    C --> D["<b>Object has loaded data again</b><br>Ready to access / serialize"]
+```
+
+```text
+Before commit
+Object has loaded data
+game.status = "active"
+      ↓
+session.commit()
+Attributes expire
+SQLAlchemy marks the object's loaded data as expired
+      ↓
+session.refresh(game)
+SELECT query runs
+Fetches the game's data from the database again
+      ↓
+Object has loaded data again
+Ready to access / serialize
+```
+
+```python
+session.refresh(game)
+```
+
+This only refreshes **the `game` object**.
+
+It does not automatically refresh every Player object inside `all_players`.
+
+```text
+After session.commit() and session.refresh(game):
+    Game: Refreshed
+    Player 1: Expired
+    Player 2: Expired
+
+Refreshing one object doesn't refresh the other objects.
+```
+
+Expired objects don't automatically become empty objects `{}` in every situation. If the session is still available, accessing an expired attribute generally causes SQLAlchemy to reload it. The empty-object problem described in the screenshot depends on how the objects are being serialized and whether their attributes are accessible. Expiration alone doesn't guarantee that JSON will contain empty objects.
+
+### The main thing to remember
+
+- `commit()` → commits your changes and, by default, expires loaded ORM objects.
+- `refresh(game)` → reloads the data for that specific object.
+- Refreshing `game` does not refresh `all_players`.
+- Serialization needs to access the data on your objects, so expired or detached objects can cause issues if their data cannot be loaded.
+
+Think of expiration as SQLAlchemy saying **"I have this object, but I need to recheck its data before I use it again."**
+
+---
+
 ## Tier 5: Containerization & Infrastructure (Docker & Compose)
 
 ### 39. Docker Base Images
@@ -3870,6 +4138,239 @@ Enables HTTPS and redirects HTTP to HTTPS
 🔄 *Certbot automatically renews the certificate before expiration.*
 
 ---
+
+### 102. FastAPI Route Protection Mechanics: Securing Endpoints via Dependency Injection (`Depends(get_current_user)`) and the Automatic Swagger UI Security Padlock (🔒) Schema Generation
+
+**Date:** 2026-11-20
+
+**1. The Problem: Differentiating Public vs. Protected Endpoints**
+In any web API, endpoints have distinct access control requirements:
+- **Public Endpoints:** Must be reachable without any authentication (e.g., `POST /user/` for initial account registration, `POST /auth/login` for exchanging credentials for a JWT, and health checks like `GET /`).
+- **Protected Endpoints:** Must be strictly guarded against unauthenticated or unauthorized callers (e.g., `GET /user/me` to read identity, `PATCH /user/{account_id}` to update profile data, `DELETE /user/{account_id}` to purge an account, `/wallet/transfer` to move money, and `POST /games/` to start a match).
+
+In traditional Node.js/Express (PERN stack), authentication is commonly applied as a procedural middleware interceptor (e.g., `router.use(authMiddleware)` or `router.patch('/:id', authMiddleware, handler)`).
+
+In **FastAPI**, route protection is implemented declaratively through the **Dependency Injection System (`Depends`)**.
+
+---
+
+**2. How to Protect an Endpoint: The Two Patterns**
+
+#### Pattern A: Parameter-Level Dependency (When you need the user object)
+When an endpoint needs to know *who* made the request (to verify ownership, read profile attributes, or attach foreign keys), inject `Depends(get_current_user)` as a typed parameter in the route function:
+
+```python
+from fastapi import APIRouter, Depends, Request
+from sqlmodel import Session
+from app.core.database import get_session
+from app.core.security import get_current_user
+from app.models.account import AccountTable
+from app.schemas.account import AccountResponse
+
+router = APIRouter()
+
+@router.get("/{account_id}", response_model=AccountResponse)
+def GetAccountRouter(
+    request: Request,
+    account_id: int,
+    session: Session = Depends(get_session),
+    current_user: AccountTable = Depends(get_current_user),  # 👈 Enforces Auth & injects user record
+):
+    # 'current_user' is now guaranteed to be an authenticated, validated AccountTable instance.
+    # If the token was missing, expired, or invalid, execution never reaches this line!
+    ...
+```
+
+#### Pattern B: Decorator / Router-Level Dependency (When you only need authentication enforcement)
+If an endpoint requires the caller to be logged in, but the endpoint itself doesn't need to read any properties from the `AccountTable` record, you declare it inside the `dependencies` list:
+
+```python
+# Route-level enforcement:
+@router.get("/dashboard-stats", dependencies=[Depends(get_current_user)])
+def get_dashboard_stats():
+    # Only authenticated callers can reach this handler
+    return {"status": "ok"}
+
+# Entire Router-level enforcement:
+# All routes mounted on this router automatically require authentication:
+router = APIRouter(dependencies=[Depends(get_current_user)])
+```
+
+---
+
+**3. Why the Padlock (🔒) Symbol Appears in Swagger UI (The OpenAPI Bridge)**
+
+When viewing the interactive documentation (`/docs`), certain endpoints display a padlock icon (🔒) on the right-hand side, while others do not:
+
+```text
+POST   /user/                  Createaccountrouter         [No lock]
+GET    /user/                  Getallaccountsrouter        [No lock]
+GET    /user/me                Getcurrentuserprofile       🔒 [Locked]
+GET    /user/{account_id}      Getaccountrouter            [No lock]
+PATCH  /user/{account_id}      Accountupdaterouter         🔒 [Locked]
+DELETE /user/{account_id}      Accountdeleterouter         🔒 [Locked]
+```
+
+**How does FastAPI decide which route gets a padlock?**
+1. **The Security Scheme Root:** In `app/core/security.py`, we defined:
+   ```python
+   oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+   ```
+   `OAuth2PasswordBearer` inherits from `fastapi.security.base.SecurityBase`.
+2. **The Dependency Graph:** `get_current_user` explicitly lists `oauth2_scheme` as a dependency:
+   ```python
+   def get_current_user(token: str = Depends(oauth2_scheme), session: Session = ...):
+   ```
+3. **OpenAPI Schema Generation:** When FastAPI builds the OpenAPI specification JSON (at `/openapi.json`), it recursively inspects every route's dependency graph. 
+   - If FastAPI discovers any dependency rooted in `SecurityBase` (like `oauth2_scheme`), it tags that route with a `security` requirement:
+     ```json
+     {
+       "/user/me": {
+         "get": {
+           "security": [
+             {
+               "OAuth2PasswordBearer": []
+             }
+           ]
+         }
+       }
+     }
+     ```
+4. **Swagger UI Rendering:** The Swagger UI client reads this `security` metadata tag and dynamically renders the **padlock icon (🔒)**. Clicking the padlock or the green "Authorize" button allows the developer to paste a JWT token once, which Swagger UI will automatically inject as an `Authorization: Bearer <token>` header on all subsequent interactive test requests.
+
+---
+
+**4. Comprehensive Route Comparison Table (`app/routers/account.py`)**
+
+| Endpoint | HTTP Method | Injected Dependencies | Swagger Padlock (🔒)? | Auth Required? | Architectural Reason |
+|:---|:---|:---|:---|:---|:---|
+| `/user/` | `POST` | `session: Session` | ❌ No | ❌ Public | **Account Creation:** New users do not possess a JWT token yet. |
+| `/user/` | `GET` | `session: Session` | ❌ No | ❌ Public | **Public Directory:** Paged list of public accounts (`offset`, `limit`). |
+| `/user/me` | `GET` | `current_user: AccountTable` | 🔒 **Yes** | ✅ **Required** | **Self-Profile:** Endpoint resolves identity from the JWT `sub` claim. |
+| `/user/{account_id}` | `GET` | `session: Session` | ❌ No | ❌ Public | **Public Lookup:** Reads an account by ID without requiring caller identity. |
+| `/user/{account_id}` | `PATCH` | `session`, `current_user` | 🔒 **Yes** | ✅ **Required** | **Profile Update:** Mutating user data requires ownership validation (`current_user.id == account_id`). |
+| `/user/{account_id}` | `DELETE` | `session`, `current_user` | 🔒 **Yes** | ✅ **Required** | **Account Purge:** Deleting an account requires proof of ownership and authorization. |
+
+---
+
+**5. Execution Lifecycle: What Happens When a Protected Route Is Called**
+
+When an HTTP client (frontend, mobile app, or curl) requests a protected route (e.g., `PATCH /user/5`):
+
+```text
+Incoming HTTP Request
+      │
+      ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ FastAPI Dependency Resolver                                            │
+│                                                                        │
+│ 1. Checks route signature: Finds `current_user: Depends(get_current_user)`│
+│ 2. Evaluates `get_current_user`:                                        │
+│    a. Evaluates `oauth2_scheme`: Extracts `Authorization: Bearer <token>`│
+│       • Missing/Empty? ──> Halts immediately with HTTP 401 Unauthorized │
+│    b. Evaluates `get_session`: Yields PostgreSQL DB connection         │
+│    c. Cryptographically verifies JWT (`jwt.decode(token, SECRET_KEY)`)  │
+│       • Expired / Tampered? ──> Halts with HTTP 401 Unauthorized       │
+│    d. Extracts `sub` claim and queries PostgreSQL (`session.get`)      │
+│       • User not in DB? ──> Halts with HTTP 401 Unauthorized            │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │
+                         All checks │ succeed
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ Route Handler Function Body Executes                                   │
+│                                                                        │
+│ • `current_user` parameter is pre-populated with live `AccountTable`   │
+│ • Business logic proceeds with guaranteed caller identity             │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 105. Turn-Based Domain Authorization: Identity Authentication (AuthN) vs. State-Machine Turn Authorization (AuthZ), Turn-Stealing Prevention, and Actor Invariant Checks
+
+**Date:** 2026-11-21
+
+**1. The Problem: "Who You Are" vs. "What You Can Do Right Now"**
+In multi-actor and state-machine-driven applications (such as turn-based games, multi-signature financial transfers, ticket approvals, and live auctions), developers frequently confuse **Identity Authentication** (`current_user`) with **Domain State-Machine Authorization** (`active_player`).
+
+A client may be authentically logged in with a cryptographically valid JWT (`current_user.id = 1`), pass all route-level authentication guards, and yet still have **zero permission** to execute an action on the board at this exact second.
+
+---
+
+**2. Relational Disconnect: `AccountTable` (Outer Loop) vs. `Player` (Inner Loop)**
+
+A common bug when beginning turn engine development is attempting to compare the authenticated user directly with the active player piece:
+```python
+# ❌ BUG: Comparing two completely different object classes!
+if active_player != current_user:
+    raise AppError("It is not your turn", status_code=403)
+```
+
+In Python, `active_player` is an instance of `Player`, while `current_user` is an instance of `AccountTable`. Because they are completely different classes with different memory locations and schemas, `active_player != current_user` will **always evaluate to `True`**, unconditionally rejecting every move!
+
+| Attribute | `AccountTable` (User Identity) | `Player` (Game Piece) |
+|:---|:---|:---|
+| **Architectural Scope** | Outer-Loop Persistent Identity | Inner-Loop Ephemeral Match State |
+| **Database Table** | `accounttable` | `player` |
+| **Primary Key** | `accounttable.id` (e.g. `1`) | `player.id` (e.g. `105`) |
+| **Relational Link** | N/A | `player.account_id` (FK $\to$ `accounttable.id`) |
+| **Ownership Semantics** | Represents the real human account holder. | Represents an in-game pawn on the 9×9 grid. `account_id=None` for AI bots. |
+
+---
+
+**3. The Two-Stage Security Pipeline in Turn Engines**
+
+Securing a turn-based engine requires two sequential validation stages:
+
+```text
+Incoming HTTP Request (POST /games/5/actions)
+               │
+               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ STAGE 1: Route Authentication (AuthN)                       │
+│ `current_user: AccountTable = Depends(get_current_user)`    │
+│                                                             │
+│ • Validates JWT signature, expiration, and secret key.      │
+│ • Queries database: Verifies account exists in PostgreSQL.  │
+│ • Proves: "The caller is authenticated as Account ID 1."    │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                    Success (200)
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ STAGE 2: Domain State Authorization (AuthZ)                 │
+│ `active_player = players[game.current_player_index]`        │
+│                                                             │
+│ • Evaluates game state: Whose turn is it right now?         │
+│ • Evaluates piece ownership:                                │
+│   `if active_player.account_id != current_user.id:`         │
+│       raise AppError("It is not your turn", status_code=403)│
+│                                                             │
+│ • Proves: "The active pawn belongs to Account ID 1."        │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                    Success (200)
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ STAGE 3: Action Execution                                   │
+│ (Movement delta validated, tile event fired, state updated) │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+**4. Three Edge Cases Prevented by `active_player.account_id == current_user.id`**
+
+1. **Turn-Stealing (Out-of-Order Moves):**
+   In a match between User A (`id=1`) and User B (`id=2`), if `game.current_player_index` points to User B, User A sending a move request has `active_player.account_id == 2`. Since `2 != 1`, User A is blocked with HTTP 403 Forbidden.
+2. **Puppeteering AI Bots:**
+   For AI bot players, `account_id` is set to `None`. If a human user attempts to send an action for a bot's turn, `active_player.account_id` (`None`) does not match `current_user.id` (`1`), stopping clients from hijacking automated opponents.
+3. **Third-Party Match Tampering:**
+   A logged-in user who is not even a participant in Game 5 cannot send moves for either player.
+
+---
+
 ## Tier 7: Advanced Architecture & Distributed Systems
 
 ### 58. ActiveRecord vs. Data Mapper Pattern & Separation of Concerns in FastAPI

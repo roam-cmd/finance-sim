@@ -62,8 +62,14 @@ A fundamental design boundary separates persistent user meta-progression from se
 - **Coordinate System:** A 2D Cartesian grid spanning 9×9 tiles:
   $$x \in [0, 8], \quad y \in [0, 8] \quad \implies \quad 81 \text{ total tiles}$$
 - **Movement Rules (Free Movement):** Unlike Monopoly or traditional track-based roll-and-move games, players have **free-directional movement** up to 2 squares per turn:
-  $$\max(|\Delta x|, |\Delta y|) \le 2 \quad \text{(Chebyshev Distance)} \quad \text{or} \quad |\Delta x| + |\Delta y| \le 2$$
-  Players choose their path to strategically target or avoid specific financial districts.
+  $$\max(|\Delta x|, |\Delta y|) \le 2 \quad \text{(Chebyshev Distance)}$$
+  $$\Delta x \ne 0 \quad \text{or} \quad \Delta y \ne 0 \quad \text{(Stationary turns prohibited)}$$
+  Players choose their path to strategically target or avoid specific financial districts, eliminating roll-and-move luck in favor of deliberate financial risk planning.
+
+- **3×3 Macro-District Topology & Unsteppable Landmark Hubs:**
+  Each of the 9 districts spans a 3×3 square block ($9$ tiles per district $\times 9$ districts $= 81$ total tiles):
+  - **Center Tile (`x % 3 == 1` and `y % 3 == 1`):** **District Landmark / Monument (Unsteppable Obstacle)**. Represents the architectural center (e.g. Bank Headquarters Tower, Central Market Plaza, Slums Informal Market). In the frontend, it renders as a dedicated district monument icon; in the backend, stepping onto it is rejected with `400 Bad Request`.
+  - **Perimeter Tiles (8 Outer Tiles):** Divided between **Transit / Street Tiles** (safe passage, `event = None`) and **Event Encounter Tiles** (triggers financial decision events).
 
 ### The 9 City Districts:
 
@@ -213,3 +219,8 @@ Every tile event in the Finance Simulator pairs a gameplay mechanic with an **Ex
 - **Context:** We needed an architectural mechanism to govern which personas an account owns and can select in a match.
 - **Decision:** Implement a dedicated `AccountPersona` join table (`account_id`, `persona`, `unlocked_at`) and automatically insert `FRESH_GRADUATE` upon account registration.
 - **Consequences:** Enforces relational normalization, clean `UniqueConstraint("account_id", "persona")`, and removes conditional branching in game validation code (the game engine queries `AccountPersona` uniformly for all personas).
+
+### ADR-006: Deterministic Turn Sequences via Explicit Primary Key Ordering
+- **Context:** `GameSession.current_player_index` tracks whose turn it is using a 0-based integer offset into the match's player roster. The ANSI SQL standard and PostgreSQL MVCC do not guarantee row order on `SELECT * FROM player WHERE game_id = ?` without an explicit `ORDER BY`. Row updates (e.g. updating cash balances) rewrite rows to new physical heap pages, causing non-deterministic player array ordering across turns.
+- **Decision:** Enforce `.order_by(Player.id)` on all queries fetching match player lists.
+- **Consequences:** Guarantees 100% deterministic, immutable turn progression matching the creation order of players throughout the entire session lifecycle.

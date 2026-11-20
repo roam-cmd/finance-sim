@@ -1,3 +1,4 @@
+from app.schemas.game import PlayerActionRequest
 from app.schemas.game import GameSessionResponse
 from app.schemas.game import Tile
 from app.models.enums import DistrictTypes
@@ -91,6 +92,9 @@ def create_game_with_bots(
     session.commit()
     session.refresh(game)
 
+    # Everything in Players is fully refresh
+    players = session.exec(select(Player).where(Player.game_id == game.id)).all()
+
     board = generate_board()
 
     return GameSessionResponse(
@@ -99,7 +103,7 @@ def create_game_with_bots(
         current_round=game.current_round,
         max_rounds=game.max_rounds,
         current_player_index=game.current_player_index,
-        players=all_players,
+        players=players,
         board=board,
     )
 
@@ -113,3 +117,54 @@ def generate_board():
             tiles.append(Tile(x=x, y=y, district=DISTRICT_LAYOUT[y_val][x_val]))
 
     return tiles
+
+
+def get_game_session_with_id(session: Session, id: int):
+    current_game = session.exec(select(GameSession).where(GameSession.id == id)).first()
+
+    if not current_game:
+        raise AppError("Game session not found", status_code=404)
+
+    players = session.exec(select(Player).where(Player.game_id == id)).all()
+
+    if not players:
+        raise AppError("Players not found", status_code=404)
+
+    board = generate_board()
+
+    return GameSessionResponse(
+        players=players, board=board, **current_game.model_dump()
+    )
+
+
+def execute_player_action(
+    session: Session,
+    game_id: int,
+    action_in: PlayerActionRequest,
+    current_user: AccountTable,
+):
+    game = session.exec(select(GameSession).where(GameSession.id == game_id)).first()
+
+    if not game:
+        raise AppError("Game session not found", status_code=404)
+
+    if game.status != GameStatus.ACTIVE:
+        raise AppError("Game already finished", status_code=409)
+
+    players = session.exec(select(Player).where(Player.game_id == game_id).order_by(Player.id)).all()
+
+    if not players:
+        raise AppError("Players not found", status_code=404)
+
+    active_player = players[game.current_player_index]
+
+    if active_player.account_id != current_user.id:
+        raise AppError("It is not your turn", status_code=403)
+
+    x_delta = abs(action_in.target_x - active_player.x)
+    y_delta = abs(action_in.target_y - active_player.y)
+
+    if (y_delta > 2 or x_delta > 2) or (y_delta < 0 or x_delta < 0):
+        raise AppError("Invalid movement", status_code=400)
+
+    district = DISTRICT_LAYOUT[action_in.target_y // 3][action_in.target_x // 3]

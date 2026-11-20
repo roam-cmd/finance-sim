@@ -59,3 +59,14 @@ class GameSessionResponse(BaseModel):
     current_player_index: int
     players: list[Player]
     board: list[Tile]
+
+
+class PlayerActionRequest(BaseModel):
+    target_x: int = Field(ge=0, le=8)
+    target_y: int = Field(ge=0, le=8)
+
+
+class PlayerActionResponse(BaseModel):
+    player: Player
+    event: TileEvent | None = None
+    district: DistrictTypes

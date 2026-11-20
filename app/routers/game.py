@@ -1,4 +1,7 @@
-from app.services.game import create_game_with_bots
+from app.schemas.game import PlayerActionRequest
+from app.schemas.game import PlayerActionResponse
+from app.core.limiter import limiter
+from app.services.game import game_services
 from app.core.security import get_current_user
 from app.models.account import AccountTable
 from app.core.database import get_session
@@ -12,12 +15,31 @@ router = APIRouter()
 @router.post(
     "/", response_model=GameSessionResponse, status_code=status.HTTP_201_CREATED
 )
-def CreateGameWithBots(
+@limiter.limit("5/minute")
+def create_game_with_bots(
     request: Request,
     game_in: GameCreate,
     session: Session = Depends(get_session),
     current_user: AccountTable = Depends(get_current_user),
 ):
-    game = create_game_with_bots(session, game_in, current_user)
+    game = game_services.create_game_with_bots(session, game_in, current_user)
 
     return game
+
+
+@router.get(
+    "/{game_id}", response_model=GameSessionResponse, status_code=status.HTTP_200_OK
+)
+@limiter.limit("10/minute")
+def get_game_session_with_id(
+    request: Request,
+    game_id: int,
+    current_user: AccountTable = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    return game_services.get_game_session_with_id(session=session, id=game_id)
+
+@router.post("/{game_id}/actions", response_model=PlayerActionResponse, status_code=status.HTTP_200_OK)
+@limiter.limit("5/minute")
+def execute_player_action(session: Session, game_id: int, action_in: PlayerActionRequest, current_user: AccountTable = Depends(get_current_user)):
+    pass
