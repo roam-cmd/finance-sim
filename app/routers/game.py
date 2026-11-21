@@ -1,7 +1,6 @@
-from app.schemas.game import PlayerActionRequest
-from app.schemas.game import PlayerActionResponse
+from app.schemas.game import PlayerActionRequest, PlayerActionResponse
 from app.core.limiter import limiter
-from app.services.game import game_services
+from app.services import game as game_services
 from app.core.security import get_current_user
 from app.models.account import AccountTable
 from app.core.database import get_session
@@ -39,7 +38,18 @@ def get_game_session_with_id(
 ):
     return game_services.get_game_session_with_id(session=session, id=game_id)
 
-@router.post("/{game_id}/actions", response_model=PlayerActionResponse, status_code=status.HTTP_200_OK)
+
+@router.post(
+    "/{game_id}/actions",
+    response_model=PlayerActionResponse,
+    status_code=status.HTTP_200_OK,
+)
 @limiter.limit("5/minute")
-def execute_player_action(session: Session, game_id: int, action_in: PlayerActionRequest, current_user: AccountTable = Depends(get_current_user)):
-    pass
+def execute_player_action(
+    request: Request,
+    game_id: int,
+    action_in: PlayerActionRequest,
+    session: Session = Depends(get_session),
+    current_user: AccountTable = Depends(get_current_user),
+):
+    return game_services.execute_player_action(session, game_id, action_in, current_user)

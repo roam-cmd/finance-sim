@@ -1,4 +1,4 @@
-from app.services.account import account_services
+from app.services import account as account_services
 from app.core.security import get_current_user, get_session
 from fastapi import APIRouter, Depends, status, Request
 from sqlmodel import Session

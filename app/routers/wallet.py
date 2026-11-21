@@ -1,10 +1,8 @@
 from app.core.limiter import limiter
-from app.services.wallet import wallet_services
-from app.schemas.wallet import WalletResponse
-from app.schemas.wallet import TransferResponse
+from app.services import wallet as wallet_services
+from app.schemas.wallet import WalletResponse, TransferResponse, TransferRequest
 from app.core.security import get_current_user, get_session
 from app.models.account import AccountTable
-from app.schemas.wallet import TransferRequest
 from fastapi import Depends, status, APIRouter, Header, Request
 from sqlmodel import Session
 

@@ -14,6 +14,7 @@ class ExplanationPanel(BaseModel):
 class BaseTileEvent(BaseModel):
     description: str
     cash_delta: float = 0.0
+    debt_delta: float = 0.0
     explanation: ExplanationPanel
 
 
@@ -44,6 +45,9 @@ class Tile(BaseModel):
     district: DistrictTypes
     x: int = Field(ge=0, le=8)
     y: int = Field(ge=0, le=8)
+    is_landmark: bool = False
+    has_event: bool = False
+    event_type: str | None = None
 
 
 class GameCreate(BaseModel):

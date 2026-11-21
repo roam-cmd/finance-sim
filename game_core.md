@@ -71,19 +71,67 @@ A fundamental design boundary separates persistent user meta-progression from se
   - **Center Tile (`x % 3 == 1` and `y % 3 == 1`):** **District Landmark / Monument (Unsteppable Obstacle)**. Represents the architectural center (e.g. Bank Headquarters Tower, Central Market Plaza, Slums Informal Market). In the frontend, it renders as a dedicated district monument icon; in the backend, stepping onto it is rejected with `400 Bad Request`.
   - **Perimeter Tiles (8 Outer Tiles):** Divided between **Transit / Street Tiles** (safe passage, `event = None`) and **Event Encounter Tiles** (triggers financial decision events).
 
-### The 9 City Districts:
+- **Visual Spatial Grid Architecture (9×9 City District Grid):**
 
-| District | Financial Theme | Core Tile Events & Mechanics |
-|---|---|---|
-| **University** | Education & Human Capital | Student loan interest, tuition costs, upskill opportunities (trading cash/debt for permanent income raises). |
-| **Residential** | Shelter & Real Estate | Rent charges, security deposits, home purchase opportunities, mortgages, property tax hits. |
-| **Bank** | Credit & Liquidity | Personal loans, credit card lines, interest rate adjustments, credit score evaluations. |
-| **Market** | Cost of Living & Commerce | Everyday expenses, grocery price volatility, side hustle income gigs. |
-| **City Center** | Governance & Civic Duty | Income tax filing, property tax audits, municipal welfare grants, small business subsidies. |
-| **Office** | Labor & Career | Regular salary paychecks, performance bonuses, corporate restructuring, sudden layoff events. |
-| **Slums** | High Risk & Distress | High-interest predatory payday loans, informal street economy gigs, uncollectible debt. |
-| **Hospital** | Healthcare & Emergency Reserves | Unplanned medical emergencies, emergency room bills, health insurance premium deductibles. |
-| **Investment** | Capital Markets & Compounding | Stock purchases, dividend distributions, bear/bull market swings, index fund passive income. |
+```text
+       x = 0     x = 1     x = 2   ║   x = 3     x = 4     x = 5   ║   x = 6     x = 7     x = 8
+    ╔═════════════════════════════╬═════════════════════════════╬═════════════════════════════╗
+y=0 ║  [ ⭐ ]    [ · ]     [ ⭐ ]  ║  [ · ]     [ ⭐ ]    [ · ]   ║  [ ⭐ ]    [ · ]     [ ⭐ ]  ║
+    ║                                                                                         ║
+y=1 ║  [ · ]    [ 🎓 ]    [ · ]   ║  [ ⭐ ]    [ 🏡 ]    [ · ]   ║  [ · ]    [ 🏦 ]    [ · ]   ║
+    ║          UNIVERSITY                    RESIDENTIAL                          BANK        ║
+y=2 ║  [ ⭐ ]    [ · ]     [ · ]   ║  [ · ]     [ · ]     [ ⭐ ]  ║  [ ⭐ ]    [ · ]     [ · ]   ║
+    ╠═════════════════════════════╬═════════════════════════════╬═════════════════════════════╣
+y=3 ║  [ · ]     [ ⭐ ]    [ · ]   ║  [ ⭐ ]    [ · ]     [ · ]   ║  [ · ]     [ ⭐ ]    [ · ]   ║
+    ║                                                                                         ║
+y=4 ║  [ ⭐ ]    [ 🛒 ]    [ · ]   ║  [ · ]     [ 🏛️ ]    [ ⭐ ]  ║  [ · ]     [ 💼 ]    [ ⭐ ]  ║
+    ║            MARKET                      CITY CENTER                         OFFICE       ║
+y=5 ║  [ · ]     [ · ]     [ ⭐ ]  ║  [ · ]     [ ⭐ ]    [ · ]   ║  [ ⭐ ]    [ · ]     [ · ]   ║
+    ╠═════════════════════════════╬═════════════════════════════╬═════════════════════════════╣
+y=6 ║  [ ⭐ ]    [ · ]     [ · ]   ║  [ · ]     [ ⭐ ]    [ · ]   ║  [ ⭐ ]    [ · ]     [ · ]   ║
+    ║                                                                                         ║
+y=7 ║  [ · ]     [ 🏚️ ]   [ ⭐ ]  ║  [ ⭐ ]    [ 🏥 ]    [ · ]   ║  [ · ]     [ 📈 ]    [ ⭐ ]  ║
+    ║            SLUMS                         HOSPITAL                        INVESTMENT     ║
+y=8 ║  [ · ]     [ ⭐ ]    [ · ]   ║  [ · ]     [ · ]     [ ⭐ ]  ║  [ · ]     [ ⭐ ]    [ · ]   ║
+    ╚═════════════════════════════╩═════════════════════════════╩═════════════════════════════╝
+```
+
+- **Grid Legend & Tile Behaviors:**
+
+| Symbol | Tile Type | Backend Logic | Frontend Display |
+|:---:|:---|:---|:---|
+| **`[ 🏛️ ]`** | **District Landmark** *(Center Tile)* | `is_landmark = True`<br>Unsteppable! Moving here returns `HTTP 400 Bad Request`. | Large iconic district monument (e.g. Bank Vault Tower, Belltower, City Hall). |
+| **`[ ⭐ ]`** | **Event Encounter Tile** | `has_event = True`<br>Stepping here triggers a financial event (expense, loan, side hustle, etc.) + **Explanation Panel**. | Distinct colored badge / glow or interactive building icon. |
+| **`[ · ]`** | **Transit Street Tile** | `has_event = False`, `event = None`<br>Safe passage; player moves without financial trigger. | Paved street / walkway tile. |
+
+- **Procedural Seeded Board Generation (Approach B):**
+  Instead of persisting 81 relational database rows per game, the board is generated deterministically in-memory using the session ID as the pseudorandom seed:
+  $$\text{Seed} = \text{GameSession.id} \implies \text{rng} = \text{random.Random}(\text{seed})$$
+  - **Dynamic Event Distribution:** For each district, the engine samples a variable subset of events (e.g., 2 to 4 events chosen from the district's event pool).
+  - **Spatial Placement:** These chosen events are randomly distributed among the 8 perimeter tiles of that district's 3×3 sector. The remaining perimeter tiles remain safe transit streets (`has_event = False`, `event = None`).
+  - **100% Reproducibility & Zero DB Overhead:** Because pseudorandom sequences are pure functions of their seed, `generate_board(game.id)` yields the exact same board across all turns, reloads, and replays without writing extra rows to PostgreSQL.
+
+- **Persona Eligibility & Asymmetric Event Interaction:**
+  Not all financial events apply uniformly to every persona. The event resolution engine applies two layers of filtering:
+  1. **Hard Eligibility Gates (`eligible_personas`):**
+     - Events that assume specific structural liabilities or assets (e.g., *Student Loan Debt Forgiveness* is strictly gated to `FRESH_GRADUATE` and `DEBT_SURVIVOR`; *Mortgage Refinancing* is strictly gated to `FAMILY`). Ineligible personas encounter a fallback standard district event.
+     - Immune personas: `DEBT_SURVIVOR` is completely immune to predatory payday loan traps in the Slums.
+  2. **Soft Asymmetric Modifiers (Passive Multipliers):**
+     - All players can encounter the event, but personas receive modified payouts or discounts based on their archetype (e.g., `FREELANCER` rolls for double payout on Market/Office side hustles; `FRESH_GRADUATE` pays 50% tuition on University upskilling; `FAMILY` receives Child Tax Credit bonuses on City Center taxes).
+
+### The 9 City Districts & Event Catalogs:
+
+| District | Financial Theme | Negative Events (Hazards & Liabilities) | Positive Events (Windfalls & Opportunities) |
+|---|---|---|---|
+| **Market** *(Milestone 4)* | Cost of Living & Commerce | • **Grocery Inflation Spike:** Essential staples cost surge ($-\$150$ cash).<br>• **Appliance Breakdown:** Emergency refrigerator/stove repair ($-\$400$ cash).<br>• **Impulse Retail Trap:** Flash consumer electronics sale ($-\$350$ cash). | • **Weekend Side Hustle Gig:** Freelance market stall ($+\$300$ cash; $2\times$ for Freelancer).<br>• **Bulk Wholesaler Discount:** Co-op membership savings ($+\$150$ cash saved).<br>• **Cashback Credit Rewards:** Responsible card rewards ($+\$75$ cash). |
+| **Bank** *(Milestone 4)* | Credit & Liquidity | • **Overdraft / Monthly Account Fee:** Failing minimum balance ($-\$35$ cash).<br>• **High-Interest Emergency Line:** 24% APR credit line ($+\$1,000$ cash, $+\$1,240$ debt).<br>• **Credit Utilization Rate Hike:** High balance raises loan rate ($-\$100$ cash). | • **High-Yield Savings Payout:** APY yield on liquid cash reserves ($+\$120$ cash).<br>• **Debt Refinancing Offer:** Refinance high-interest debt down ($-\$1,000$ principal debt).<br>• **CD Maturity Bonus:** Fixed deposit term matures with bonus yield ($+\$250$ cash). |
+| **Residential** *(Milestone 4)* | Shelter & Real Estate | • **Sudden Rent Hike:** Landlord lease increase ($-\$300$ cash).<br>• **Security Deposit Forfeiture:** Wear-and-tear penalty ($-\$500$ cash).<br>• **Emergency Plumbing Assessment:** Unplanned building pipe burst ($-\$400$ cash). | • **Roommate Sublet Income:** "House hacking" spare room rental ($+\$450$ cash).<br>• **Early Lease Renewal Bonus:** Tenant incentive discount ($+\$250$ cash).<br>• **Home Equity Gain:** Real estate market surge (Family persona only: $+\$2,000$ net worth). |
+| **University** | Education & Human Capital | • **Student Loan Interest Capitalization:** Unpaid loan accrues daily interest ($-\$250$ cash or $+\$250$ debt).<br>• **Textbook & Lab Fee Spike:** Mandatory curriculum charge ($-\$200$ cash). | • **Career Upskill Certificate:** Trade cash for higher income tier ($-\$800$ cash $\implies +\$300$/turn salary; 50% discount for Fresh Graduate).<br>• **Merit Academic Grant:** Research stipend bonus ($+\$500$ cash). |
+| **City Center** | Governance & Civic Duty | • **Tax Audit Penalty:** Disallowed deduction fine ($-\$500$ cash).<br>• **Municipal Parking Citation:** Parking ticket penalty ($-\$100$ cash). | • **Tax Refund Payout:** Overwithholding return ($+\$600$ cash; $+\$1,200$ for Family).<br>• **Small Business Grant:** Municipal stimulus subsidy ($+\$1,000$ cash). |
+| **Office** | Labor & Career | • **Corporate Downsizing / Furlough:** Temporary unpaid leave ($-\$600$ salary).<br>• **Health Deductible Hit:** Out-of-pocket payroll deduction ($-\$250$ cash). | • **Quarterly Performance Bonus:** Merit bonus ($+\$800$ cash).<br>• **Career Promotion:** Permanent raise tier ($+\$400$/turn income). |
+| **Slums** | High Risk & Distress | • **Predatory Payday Loan Trap:** 400% APR loan ($+\$300$ cash, $+\$600$ debt; Debt Survivor immune).<br>• **Street Robbery / Loss:** Uninsured cash loss ($-\$200$ cash). | • **Informal Street Market Flipping:** High-margin salvage sale ($+\$500$ cash).<br>• **Debt Forgiveness Lottery:** Non-profit wipes delinquent debt ($-\$1,500$ debt). |
+| **Hospital** | Healthcare & Reserves | • **Emergency Room Visit:** Out-of-network medical charge ($-\$1,200$ cash or debt).<br>• **Prescription Drug Price Spike:** Specialty medication bill ($-\$300$ cash). | • **Preventive Wellness Rebate:** Insurance wellness reward ($+\$200$ cash).<br>• **HSA Rollover Bonus:** Tax-free healthcare surplus ($+\$400$ cash). |
+| **Investment** | Capital Markets & Growth | • **Market Correction / Bear Dip:** Portfolio paper loss ($-\$600$ net worth).<br>• **High Expense Ratio Fee:** Managed fund drag fee ($-\$150$ cash). | • **Dividend Reinvestment Payout:** Passive cash distribution ($+\$350$ cash).<br>• **Bull Market Rally:** Index fund capital appreciation ($+\$1,000$ net worth). |
 
 ---
 
@@ -224,3 +272,8 @@ Every tile event in the Finance Simulator pairs a gameplay mechanic with an **Ex
 - **Context:** `GameSession.current_player_index` tracks whose turn it is using a 0-based integer offset into the match's player roster. The ANSI SQL standard and PostgreSQL MVCC do not guarantee row order on `SELECT * FROM player WHERE game_id = ?` without an explicit `ORDER BY`. Row updates (e.g. updating cash balances) rewrite rows to new physical heap pages, causing non-deterministic player array ordering across turns.
 - **Decision:** Enforce `.order_by(Player.id)` on all queries fetching match player lists.
 - **Consequences:** Guarantees 100% deterministic, immutable turn progression matching the creation order of players throughout the entire session lifecycle.
+
+### ADR-007: Procedural Seeded Board Generation via Deterministic Seed (`game.id`)
+- **Context:** Placing distinct events randomly across 81 tiles for every game creates high replayability, but persisting 81 relational rows per game creates heavy database write I/O, storage bloat, and migration overhead.
+- **Decision:** Adopt the "Slay the Spire" seeded generation pattern. Use the integer `GameSession.id` as the random seed (`random.Random(game.id)`).
+- **Consequences:** Eliminates database I/O entirely for board tiles. Board generation is a pure mathematical function: `generate_board(game.id)` produces the exact same layout across all turns, reloads, and replays while remaining completely unique between different game sessions.

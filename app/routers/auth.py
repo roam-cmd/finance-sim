@@ -1,8 +1,8 @@
-from app.services.auth import auth_services
+from app.services import auth as auth_services
 from app.core.limiter import limiter
-from sqlmodel import select, Session
+from sqlmodel import Session
 from app.schemas.account import TokenResponse
-from app.core.security import security_services
+from app.core import security as security_services
 from starlette.status import HTTP_200_OK
 from app.core.database import get_session
 from fastapi import APIRouter, Depends, Request
