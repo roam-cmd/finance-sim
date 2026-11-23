@@ -4,11 +4,14 @@ import pytest
 from app.core.database import init_db, engine
 from sqlmodel import SQLModel, Session
 from app.models.account import AccountTable
-
+from app.core.limiter import limiter
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_database():
     # 1. SETUP: Runs before ANY test executes
+    # Disable limiter
+    limiter.enabled = False
+
     # Create all tables in the empty PostgreSQL database:
     init_db()
 

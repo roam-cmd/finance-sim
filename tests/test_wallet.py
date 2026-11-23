@@ -1,5 +1,4 @@
 from urllib import response
-from psycopg.types import json
 from app.core.security import create_access_token
 from fastapi.testclient import TestClient
 from app.main import app
@@ -36,7 +35,7 @@ def test_happy_path_transfer_funds():
 
     # Act
     response = client.post("/wallet/transfer", json=payload, headers=headers)
-    sender_wallet = client.get("/wallet/1")
+    sender_wallet = client.get("/wallet/1", headers=headers)
 
     # Assert
     assert response.status_code == 200
@@ -52,7 +51,7 @@ def test_happy_path_transfer_funds():
 
     # Act Post test
     response2 = client.post("/wallet/transfer", json=payload, headers=headers)
-    recipient_wallet = client.get("/wallet/2")
+    recipient_wallet = client.get("/wallet/2", headers=headers)
 
     # Assert Post test
     assert response2.status_code == 200

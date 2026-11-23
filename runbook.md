@@ -44,6 +44,8 @@ This document is an exhaustive, chronological reproduction manual for the **Fina
    - [6.4 Zero-Downtime Hot Reloading & Production Verification](#64-zero-downtime-hot-reloading--production-verification)
    - [6.5 Dynamic DNS Domain Configuration (DuckDNS)](#65-dynamic-dns-domain-configuration-duckdns)
    - [6.6 Automated SSL/TLS Encryption (Certbot & Let's Encrypt)](#66-automated-ssltls-encryption-certbot--lets-encrypt)
+   - [6.7 Production Host Maintenance: Log Rotation & Docker Log Capping](#67-production-host-maintenance-log-rotation--docker-log-capping)
+   - [6.8 Cold Reboot Survivability Verification](#68-cold-reboot-survivability-verification)
 7. [Appendix: Troubleshooting & Edge-Case Playbook](#appendix-troubleshooting--edge-case-playbook)
 
 ---
@@ -170,7 +172,21 @@ def get_session():
         yield session
 
 def init_db():
+    import app.models  # Central manifest import: guarantees all models register before DDL execution
     SQLModel.metadata.create_all(engine)
+```
+
+#### The Central Model Manifest
+File: `app/models/__init__.py`
+Guarantees all relational models are loaded into `SQLModel.metadata` to prevent `NoReferencedTableError` on foreign keys during `create_all()`:
+```python
+from app.models.account import AccountTable
+from app.models.wallet import WalletTable
+from app.models.idempotency import IdempotencyRecord
+from app.models.game_session import GameSession
+from app.models.player import Player
+from app.models.inventory_persona import InventoryPersona
+from app.models.banks import BankTable
 ```
 
 ### 1.4 Schemas, Models & CRUD Lifecycle
@@ -703,9 +719,11 @@ To enable the GitHub Actions runner to connect securely to the target EC2 instan
 
 ### 4.3 Security Group Network Firewall Rules
 Configure the Virtual Private Cloud (VPC) Security Group with three strict ingress rules:
-- **Rule 1 (SSH):** Type: `SSH`, Port: `22`, Source: **`My IP`** (prevents global brute-force attacks).
-- **Rule 2 (HTTP):** Type: `HTTP`, Port: `80`, Source: **`0.0.0.0/0`** (public web traffic).
-- **Rule 3 (HTTPS):** Type: `HTTPS`, Port: `443`, Source: **`0.0.0.0/0`** (encrypted web traffic).
+- **Rule 1 (SSH):** Type: `SSH`, Port: `22`
+  - *Beginner Baseline (Manual Setup):* Source: **`My IP`** (restricted to developer's local ISP address during initial configuration).
+  - *Continuous Deployment Upgrade:* Source: **`Anywhere-IPv4` (`0.0.0.0/0`)** (permits ephemeral GitHub Actions runners to connect and execute automated deployment scripts, secured cryptographically by `passwordauthentication no` and RSA private key).
+- **Rule 2 (HTTP):** Type: `HTTP`, Port: `80`, Source: **`0.0.0.0/0`** (public web traffic and ACME domain challenges).
+- **Rule 3 (HTTPS):** Type: `HTTPS`, Port: `443`, Source: **`0.0.0.0/0`** (encrypted public SSL/TLS traffic).
 *(Outbound rules remain default: Allow all traffic).*
 
 ---
@@ -949,6 +967,92 @@ Once the domain is resolving, we provision an official, trusted TLS/SSL certific
    - The browser displays the secure lock icon.
    - Any access to `http://assaycoin.duckdns.org` automatically redirects (HTTP 301) to `https://assaycoin.duckdns.org`.
 
+### 6.7 Production Host Maintenance: Log Rotation & Docker Log Capping
+To prevent unbounded log files from exhausting the root EBS volume (`ENOSPC: no space left on device`):
+
+1. **Verify Nginx Logrotate Configuration:**
+   Inspect `/etc/logrotate.d/nginx`:
+   ```bash
+   cat /etc/logrotate.d/nginx
+   sudo logrotate -d /etc/logrotate.d/nginx
+   ```
+   *Rotates access and error logs daily, compresses with gzip, and retains 14 rotations.*
+
+2. **Configure Global Docker Container Log Capping:**
+   By default, Docker JSON logs are unconstrained. Cap container logs globally at 10 MB per file with 3 rotations (30 MB maximum per container):
+   ```bash
+   cat << 'EOF' | sudo tee /etc/docker/daemon.json
+   {
+     "log-driver": "json-file",
+     "log-opts": {
+       "max-size": "10m",
+       "max-file": "3"
+     }
+   }
+   EOF
+
+   # Reload Docker daemon to apply configuration
+   sudo systemctl reload docker
+   ```
+
+### 6.8 Cold Reboot Survivability Verification
+To ensure high availability and disaster recovery across unannounced cloud hypervisor maintenance or VM restarts:
+
+1. **Trigger Cold Reboot:**
+   ```bash
+   sudo reboot
+   ```
+2. **Post-Boot Verification:**
+   After 60 seconds, reconnect via SSH and verify that all daemons and containers automatically self-healed:
+   ```bash
+   docker ps
+   sudo systemctl status finance-sim
+   ```
+   *Expected state: `postgres-prod` is Up (managed by Docker restart policy `always`), and `finance-sim-api` is Up (supervised by systemd unit `finance-sim.service`).*
+3. **Ingress Check:**
+   Navigate to `https://assaycoin.duckdns.org/docs` in the browser and verify that FastAPI Swagger UI immediately serves on HTTPS with zero manual intervention.
+
+---
+
+## Phase 7: Finance Simulator Game Engine (Milestone 4)
+
+### 7.1 Game State Models & Schema Drift Alignment
+1. **Enums (`app/models/enums.py`):** Define `(str, Enum)` classes for `PersonaTypes` (`fresh_graduate`, `family`, `freelancer`, `debt_survivor`), `GameStatus` (`pending`, `active`, `completed`, `abandoned`), and all 9 `DistrictTypes`.
+2. **Inner Loop Tables:**
+   - `app/models/game_session.py` (`GameSession`): `status`, `current_round`, `max_rounds`, `current_player_index`, plain `winner_id: int | None` (avoiding circular FK DDL deadlocks).
+   - `app/models/player.py` (`Player`): `game_id` (FK $\to$ `gamesession.id`), `account_id: int | None` (FK $\to$ `accounttable.id`, `None` for AI bots), `x`, `y`, `cash`, `debt`, `net_worth`, `persona`, `bankrupt`, `income_bonus`.
+   - `app/models/inventory_persona.py` (`InventoryPersona`): `account_id`, `persona`, `UniqueConstraint("account_id", "persona")`. Auto-seeded with `FRESH_GRADUATE` atomically during `create_account()` via `session.flush()`.
+3. **Central Model Manifest (`app/models/__init__.py`):** Export every SQLModel table class and run `import app.models` inside `init_db()` (`app/core/database.py`) before `SQLModel.metadata.create_all(engine)` to prevent `NoReferencedTableError`.
+4. **Local PostgreSQL Schema Update (When Adding New Columns like `income_bonus`):**
+   Because `create_all()` does not alter existing tables, apply schema additions to an existing local database with:
+   ```sql
+   ALTER TABLE player ADD COLUMN income_bonus FLOAT NOT NULL DEFAULT 0.0;
+   ```
+
+### 7.2 Polymorphic Pydantic Event Schemas (`app/schemas/game.py`)
+- Define `ExplanationPanel` (`title`, `concept`, `lesson`, `actionable_takeaway`) and `BaseTileEvent` (`description`, `cash_delta`, `debt_delta`, `income_delta`, `explanation`).
+- Subclass with `Literal[...]` discriminators: `BankLoanEvent`, `MarketExpenseEvent`, `ResidentialRentEvent`, `UniversityEvent`.
+- Bundle into an $O(1)$ discriminated union: `TileEvent = Annotated[Union[...], Field(discriminator="event_type")]`.
+- Define `Tile` (`district`, `x`, `y`, `is_landmark`, `has_event`, `event_type`), `GameCreate`, `GameSessionResponse` (including `winner_id: int | None = None`), `PlayerActionRequest`, and `PlayerActionResponse`.
+
+### 7.3 Procedural Seeded Board & Two-Phase Turn Engine (`app/services/game.py` & `app/routers/game.py`)
+- **Seeded Board Generator (`generate_board(seed: int)`):** Uses `rng = random.Random(game.id)` to deterministically mark center tiles (`x % 3 == 1 and y % 3 == 1`) as unsteppable landmarks and distribute 2–4 events from `DISTRICT_EVENT_POOLS` across each 3×3 district's 8 perimeter tiles.
+- **Game Lifecycle Endpoints (mounted in `app/main.py` with `prefix="/games", tags=["Games"]`):**
+  1. `POST /games/` — Validates persona ownership (`InventoryPersona`), creates `GameSession` + host + bots atomically with `session.flush()`, commits, re-fetches `players` (avoiding `expire_on_commit` empty `{}` serialization), and returns `GameSessionResponse`.
+  2. `GET /games/{game_id}` — Fetches session + players + deterministic seeded board; unpacks via `**current_game.model_dump()`.
+  3. `POST /games/{game_id}/actions` — Validates active status, turn ownership (`active_player.account_id == current_user.id`), Chebyshev distance $1 \le \max(|\Delta x|, |\Delta y|) \le 2$, and landmark obstacle; updates position, resolves `TileEvent` by `destination_tile.event_type`, applies `cash_delta`, `debt_delta`, `income_delta`, and recalculates `net_worth`.
+  4. `POST /games/{game_id}/advance` — Executes in **Compute $\to$ Derive $\to$ Evaluate $\to$ Transition** order: adds `get_persona_income(persona) + income_bonus`, compounds debt (`* 1.02`), recalculates `net_worth`, flags bankrupt players, checks last-survivor / `max_rounds` win conditions (`if / elif / elif`), commits, and returns refreshed `GameSessionResponse`.
+
+### 7.4 Automated Game Engine Pytest Suite (`tests/conftest.py` & `tests/test_game.py`)
+1. **Disable Rate Limiting for Pytest (`tests/conftest.py`):**
+   Import `limiter` from `app.core.limiter` and set `limiter.enabled = False` inside the session-scoped `setup_database()` fixture so rapid test requests do not trigger `429 Too Many Requests`.
+2. **Write Integration Tests (`tests/test_game.py`):**
+   Cover `POST /games` happy path + unowned persona (`403`), `POST /games/{id}/actions` movement/landmark guards (`400`) + valid moves (`200`), `POST /games/{id}/advance` dynamic `before`/`after` financial assertions (`200`), and outsider authorization (`403`).
+3. **Run Full Pytest Suite Locally:**
+   ```bash
+   set -a && source .env && set +a && uv run python -m pytest
+   ```
+
 ---
 
 ## Appendix: Troubleshooting & Edge-Case Playbook
@@ -959,4 +1063,7 @@ Once the domain is resolving, we provision an official, trusted TLS/SSL certific
 | `docker pull ghcr.io/...: unauthorized` | Newly generated GitHub Packages default to Private visibility. | In GitHub, go to Package Settings $\to$ Danger Zone $\to$ Change visibility to **Public** (or run `docker login ghcr.io`). |
 | `WARNING: terminal is not fully functional` when running `systemctl status` | Command opens the `less` pager over an unconfigured SSH terminal. | Press `Enter`, exit with `q`, and use `--no-pager` on command invocations (e.g. `journalctl -u finance-sim --no-pager`). |
 | Rate-limiter blocks all users with `429 Too Many Requests` | Nginx reverse proxy omits `X-Forwarded-For`, causing `slowapi` to treat all global requests as originating from `127.0.0.1`. | Add `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` to `/etc/nginx/sites-available/default` and run `sudo systemctl reload nginx`. |
+| Pytest fails with `429 Too Many Requests` on rate-limited endpoints | `slowapi` counts rapid `TestClient` requests from the same test client IP against the per-minute limit. | Set `limiter.enabled = False` inside the `autouse=True` session fixture in `tests/conftest.py`. |
 | `psycopg2.OperationalError: could not connect to server: Connection refused` | FastAPI container booted before PostgreSQL was ready, or database is listening on the wrong interface. | Verify database container is running (`docker ps`), verified socket binding is `127.0.0.1:5432`, and ensure container uses `--network host`. |
+| `dial tcp ...:22: i/o timeout` in GitHub Actions deploy job | AWS EC2 Security Group inbound rule for SSH (Port 22) is restricted to "My IP", silently dropping incoming packets from GitHub's dynamic runner IPs. | In AWS EC2 Console $\to$ Security Groups $\to$ Edit Inbound Rules: change SSH Port 22 source from "My IP" to `Anywhere-IPv4` (`0.0.0.0/0`). |
+| Outbound API response serializes ORM models as empty dictionaries (`"players": [{}, {}]`) | `session.commit()` expires loaded ORM objects by default (`expire_on_commit=True`), clearing internal `__dict__` attributes before FastAPI/Pydantic serialization. | Re-fetch the committed models via a single SELECT query (`session.exec(select(Model).where(...)).all()`) or loop and invoke `session.refresh(instance)`. |

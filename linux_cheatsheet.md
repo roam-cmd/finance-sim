@@ -243,3 +243,36 @@ This document tracks all the shell commands, their meanings, and the specific us
   - **Meaning:** Checks systemd's active timer schedules to verify that the automated certbot renewal daemon is scheduled and active.
   - **Use Case:** Confirms zero-maintenance certificate renewal is operational on the server.
 
+## 16. Git File Status Indicators & Symbolic Links
+- `git status -s`
+  - **Meaning:** Displays a short, compact status of working tree changes with 2-letter status codes:
+    - `T` (**Typechange**): A tracked regular file was replaced on disk with a symbolic link (or vice-versa).
+    - `U` (**Untracked** / `??`): A new file on disk not yet tracked by Git.
+    - `M` (**Modified**): File content changed compared to the index.
+    - `D` (**Deleted**): Tracked file was removed from disk.
+    - `R` (**Renamed**): File was moved or renamed.
+  - **VS Code Gutter Indicators:**
+    - `U, ↪`: Untracked file that is a **symbolic link** (`↪` icon indicates a link/alias pointing to another file).
+  - **Use Case:** Fast diagnosis of working directory state and understanding VS Code gutter indicators.
+- `ls -l <file>`
+  - **Meaning:** Long listing displaying file permissions, type (e.g. `l` for symlink, `-` for regular file), and symlink target pointer (`link -> target`).
+  - **Use Case:** Verifying whether a file is a physical file or a pointer symlink.
+- `rm <symlink_or_file>`
+  - **Meaning:** Deletes the specified file or symbolic link pointer without touching the target file it points to.
+  - **Use Case:** Cleaning up redundant symlinks or untracked duplicate files after renaming (`rm game_code.md`).
+- `git mv <old_file> <new_file>`
+  - **Meaning:** Renames or moves a file in both the filesystem and Git index simultaneously, avoiding dangling symlinks or split tracked/untracked states.
+  - **Use Case:** Clean, single-command file renames for files already tracked in Git.
+
+## 17. Static Frontend CI/CD & GitOps Deployment
+- `npm run dev`
+  - **Meaning:** Starts the local development server (such as Vite / Node.js) with Hot Module Replacement (HMR) for live front-end preview.
+  - **Use Case:** Used to test React UI, client-side WebGL shaders, canvas simulations, themes, and layout changes locally before committing.
+- `npm run build`
+  - **Meaning:** Compiles and bundles TypeScript, React, and CSS assets into an optimized, minified, production-ready static directory (`dist/`).
+  - **Use Case:** Executed automatically inside the Cloudflare Pages CI/CD ephemeral build runner upon webhook notification to generate static assets for global CDN deployment.
+- `git add . && git commit -m "..." && git push`
+  - **Meaning:** Chains three Git operations sequentially: stages all working tree changes (`git add .`), creates a versioned snapshot commit with an audit log message (`git commit -m "..."`), and pushes commits to the remote repository on GitHub (`git push`).
+  - **Use Case:** Primary developer workflow for automated GitOps deployments; pushing to `main` triggers Cloudflare Pages to rebuild and deploy live to edge nodes worldwide in 30–60 seconds.
+
+
