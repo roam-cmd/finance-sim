@@ -15,6 +15,7 @@ class BaseTileEvent(BaseModel):
     description: str
     cash_delta: float = 0.0
     debt_delta: float = 0.0
+    income_delta: float = 0.0
     explanation: ExplanationPanel
 
 
@@ -34,9 +35,13 @@ class ResidentialRentEvent(BaseTileEvent):
     event_type: Literal["residential_rent"] = "residential_rent"
     rent_amount: float
 
+class UniversityEvent(BaseTileEvent):
+    event_type: Literal["university_event"] = "university_event"
+    program_field: str
+
 
 TileEvent = Annotated[
-    Union[BankLoanEvent, MarketExpenseEvent, ResidentialRentEvent],
+    Union[BankLoanEvent, MarketExpenseEvent, ResidentialRentEvent, UniversityEvent],
     Field(discriminator="event_type"),
 ]
 
@@ -63,6 +68,7 @@ class GameSessionResponse(BaseModel):
     current_player_index: int
     players: list[Player]
     board: list[Tile]
+    winner_id: int | None = None
 
 
 class PlayerActionRequest(BaseModel):

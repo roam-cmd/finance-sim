@@ -239,6 +239,26 @@ Every tile event in the Finance Simulator pairs a gameplay mechanic with an **Ex
 | `POST` | `/games/{id}/actions` | Submits a player move $(\Delta x, \Delta y \le 2)$, triggers tile event, returns state + explanation panel. |
 | `POST` | `/games/{id}/advance` | Closes active player turn, advances player index or round counter, triggers periodic interest/salary, checks win condition. |
 
+### Two-Phase Turn Execution Lifecycle (`POST /actions` $\to$ `POST /advance`)
+Each player turn is intentionally split into two decoupled phases rather than a single monolithic move call:
+
+```text
+1. POST /games/{id}/actions   ──►  Spatial & Event Phase
+                                   • Validates turn ownership, movement bounds, and landmark obstacles.
+                                   • Updates (x, y) and resolves any TileEvent + ExplanationPanel.
+                                   • Turn index remains UNCHANGED so the player can read the lesson
+                                     or take follow-up actions before ending their turn.
+                 │
+                 ▼
+2. POST /games/{id}/advance   ──►  Temporal & Settlement Phase
+                                   • Executes strictly in Compute → Derive → Evaluate → Transition order:
+                                     1. Compute: Add per-turn persona income + compound debt interest (× 1.02).
+                                     2. Derive: Recalculate `net_worth = cash - debt`.
+                                     3. Evaluate: Flag bankrupt players (`cash < 0 and net_worth < 0`).
+                                     4. Transition: Rotate `current_player_index`, increment `current_round`
+                                        on wrap-around, and check win conditions (last survivor OR round limit).
+```
+
 ---
 
 ## 9. Architectural Decision Records (ADRs)
@@ -277,3 +297,8 @@ Every tile event in the Finance Simulator pairs a gameplay mechanic with an **Ex
 - **Context:** Placing distinct events randomly across 81 tiles for every game creates high replayability, but persisting 81 relational rows per game creates heavy database write I/O, storage bloat, and migration overhead.
 - **Decision:** Adopt the "Slay the Spire" seeded generation pattern. Use the integer `GameSession.id` as the random seed (`random.Random(game.id)`).
 - **Consequences:** Eliminates database I/O entirely for board tiles. Board generation is a pure mathematical function: `generate_board(game.id)` produces the exact same layout across all turns, reloads, and replays while remaining completely unique between different game sessions.
+
+### ADR-008: Two-Phase Turn Architecture (`POST /actions` vs. `POST /advance`)
+- **Context:** Combining board movement, tile event triggers, periodic income/interest settlement, and turn rotation into one endpoint prevents the UI from pausing on the educational `ExplanationPanel` and blocks future multi-action turns (e.g., move $\to$ accept loan $\to$ pay debt).
+- **Decision:** Decouple each turn into an interactive Action Phase (`POST /games/{id}/actions`) that owns spatial/event state and an explicit Settlement Phase (`POST /games/{id}/advance`) that owns temporal/lifecycle state following the **Compute $\to$ Derive $\to$ Evaluate $\to$ Transition** pipeline.
+- **Consequences:** Gives players breathing room to read educational lessons, supports multi-action extensibility, isolates accounting bugs from movement bugs, and ensures clean mid-turn crash recovery via `GET /games/{id}`.

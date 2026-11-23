@@ -13,3 +13,4 @@ class Player(SQLModel, table=True):
     net_worth: float = Field(default=0.0)
     persona: PersonaTypes = Field(default=PersonaTypes.FRESH_GRADUATE)
     bankrupt: bool = Field(default=False)
+    income_bonus: float = Field(default=0.0)

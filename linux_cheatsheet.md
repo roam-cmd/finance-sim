@@ -264,3 +264,15 @@ This document tracks all the shell commands, their meanings, and the specific us
   - **Meaning:** Renames or moves a file in both the filesystem and Git index simultaneously, avoiding dangling symlinks or split tracked/untracked states.
   - **Use Case:** Clean, single-command file renames for files already tracked in Git.
 
+## 17. Static Frontend CI/CD & GitOps Deployment
+- `npm run dev`
+  - **Meaning:** Starts the local development server (such as Vite / Node.js) with Hot Module Replacement (HMR) for live front-end preview.
+  - **Use Case:** Used to test React UI, client-side WebGL shaders, canvas simulations, themes, and layout changes locally before committing.
+- `npm run build`
+  - **Meaning:** Compiles and bundles TypeScript, React, and CSS assets into an optimized, minified, production-ready static directory (`dist/`).
+  - **Use Case:** Executed automatically inside the Cloudflare Pages CI/CD ephemeral build runner upon webhook notification to generate static assets for global CDN deployment.
+- `git add . && git commit -m "..." && git push`
+  - **Meaning:** Chains three Git operations sequentially: stages all working tree changes (`git add .`), creates a versioned snapshot commit with an audit log message (`git commit -m "..."`), and pushes commits to the remote repository on GitHub (`git push`).
+  - **Use Case:** Primary developer workflow for automated GitOps deployments; pushing to `main` triggers Cloudflare Pages to rebuild and deploy live to edge nodes worldwide in 30–60 seconds.
+
+

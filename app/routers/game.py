@@ -36,7 +36,7 @@ def get_game_session_with_id(
     current_user: AccountTable = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    return game_services.get_game_session_with_id(session=session, id=game_id)
+    return game_services.get_game_session_with_id(session=session, game_id=game_id)
 
 
 @router.post(
@@ -53,3 +53,15 @@ def execute_player_action(
     current_user: AccountTable = Depends(get_current_user),
 ):
     return game_services.execute_player_action(session, game_id, action_in, current_user)
+
+@router.post(
+    "/{game_id}/advance", response_model=GameSessionResponse, status_code=status.HTTP_200_OK
+)
+@limiter.limit("5/minute")
+def advance_game(
+    request: Request,
+    game_id: int,
+    current_user: AccountTable = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    return game_services.advance_game(session, game_id, current_user)

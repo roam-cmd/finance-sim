@@ -1,5 +1,5 @@
 import random
-from app.schemas.game import PlayerActionRequest, PlayerActionResponse, MarketExpenseEvent, ExplanationPanel, BankLoanEvent, ResidentialRentEvent
+from app.schemas.game import PlayerActionRequest, PlayerActionResponse, MarketExpenseEvent, UniversityEvent, ExplanationPanel, BankLoanEvent, ResidentialRentEvent
 from app.schemas.game import GameSessionResponse
 from app.schemas.game import Tile
 from app.models.enums import DistrictTypes
@@ -13,6 +13,8 @@ from app.models.account import AccountTable
 from app.schemas.game import GameCreate
 from sqlmodel import Session, select
 
+
+FLAT_RATE = 1.02
 
 PERSONA_STARTING_STATS: dict[PersonaTypes, dict[str, float]] = {
     PersonaTypes.FRESH_GRADUATE: {
@@ -60,6 +62,11 @@ DISTRICT_EVENT_POOLS: dict[DistrictTypes, list[str]] = {
         "residential_monthly_rent",   # Negative: -$300
         "residential_roommate_sublet",# Positive: +$450
         "residential_rent_hike",      # Negative: -$200
+    ],
+    DistrictTypes.UNIVERSITY: [
+        "university_upskill",
+        "university_merit_grant",
+        "university_student_loan_interest"
     ]
 }
 
@@ -184,13 +191,13 @@ def generate_board(seed: int):
     return tiles
 
 
-def get_game_session_with_id(session: Session, id: int):
-    current_game = session.exec(select(GameSession).where(GameSession.id == id)).first()
+def get_game_session_with_id(session: Session, game_id: int):
+    current_game = session.exec(select(GameSession).where(GameSession.id == game_id)).first()
 
     if not current_game:
         raise AppError("Game session not found", status_code=404)
 
-    players = session.exec(select(Player).where(Player.game_id == id)).all()
+    players = session.exec(select(Player).where(Player.game_id == game_id)).all()
 
     if not players:
         raise AppError("Players not found", status_code=404)
@@ -305,7 +312,6 @@ def resolve_tile_event(event_type: str, player: Player):
             )
         )
 
-
     # RESIDENTIAL DISTRICT TILE EVENTS
     if event_type == "residential_monthly_rent":
         # Family persona pays higher rent for larger living space
@@ -347,6 +353,58 @@ def resolve_tile_event(event_type: str, player: Player):
                 actionable_takeaway="Build an emergency savings cushion to withstand lease renewal price increases."
             )
         )
+    
+    # UNIVERSITY DISTRICT TILE EVENTS
+    if event_type == "university_upskill":
+        is_grad = player.persona == PersonaTypes.FRESH_GRADUATE
+        tuition = 400.0 if is_grad else 800.0
+        raise_amount = 500.0 if is_grad else 300.0
+        return UniversityEvent(
+            program_field="Career Upskill Certificate",
+            cash_delta=-tuition,
+            income_delta=raise_amount,
+            description=(
+                f"Completed an upskill certificate for ${tuition:.0f} tuition, "
+                f"permanently boosting per-turn income by +${raise_amount:.0f}!"
+            ),
+            explanation=ExplanationPanel(
+                title="Return on Investment (ROI) in Human Capital",
+                concept="Earning Power Compounding",
+                lesson="Spending cash upfront on high-demand skills permanently raises your recurring income stream, paying back the tuition over just a few turns.",
+                actionable_takeaway="Evaluate education expenses by payback period: how many paychecks will the raise take to recover the tuition cost?",
+            ),
+        )
+    if event_type == "university_merit_grant":
+        grant = 500.0
+        return UniversityEvent(
+            program_field="Academic Research Stipend",
+            cash_delta=grant,
+            description=f"Awarded a ${grant:.0f} university merit grant for research work!",
+            explanation=ExplanationPanel(
+                title="Non-Dilutive Education Funding",
+                concept="Grants & Scholarships vs. Loans",
+                lesson="Unlike student loans, grants and stipends inject cash without adding principal debt or future interest obligations.",
+                actionable_takeaway="Exhaust grants, stipends, and employer tuition reimbursement before taking on student debt.",
+            ),
+        )
+    if event_type == "university_student_loan_interest":
+        interest_hit = 250.0 if player.debt > 0 else 0.0
+        return UniversityEvent(
+            program_field="Student Loan Servicing",
+            debt_delta=interest_hit,
+            description=(
+                f"Unpaid student loan interest capitalized, adding ${interest_hit:.0f} to your debt balance."
+                if interest_hit > 0
+                else "No outstanding student debt—avoided loan interest capitalization!"
+            ),
+            explanation=ExplanationPanel(
+                title="Understanding Interest Capitalization",
+                concept="Unsubsidized Loan Accrual",
+                lesson="When accrued interest goes unpaid, it capitalizes—meaning it is added to your principal balance and you begin paying interest on interest.",
+                actionable_takeaway="Making small interest-only payments during grace periods stops runaway debt compounding.",
+            ),
+        )
+    
     return None
 
 
@@ -402,6 +460,7 @@ def execute_player_action(
         if event:
             active_player.cash += event.cash_delta
             active_player.debt += event.debt_delta
+            active_player.income_bonus += event.income_delta
             active_player.net_worth = active_player.cash - active_player.debt
 
     
@@ -414,3 +473,77 @@ def execute_player_action(
         event=event,
         district=district
     )
+
+
+def advance_game(session: Session, game_id: int, current_user: AccountTable):
+    game = session.exec(select(GameSession).where(GameSession.id == game_id)).first()
+
+    if not game:
+        raise AppError("Game session does not exist", status_code=404)
+
+    if game.status != GameStatus.ACTIVE:
+        raise AppError("Game is finished", status_code=409)
+
+    players = session.exec(select(Player).where(Player.game_id == game_id).order_by(Player.id)).all()
+
+    if not any(p.account_id == current_user.id for p in players):
+        raise AppError("You are not a participant in this game", status_code=403)
+
+    active_player = players[game.current_player_index]
+
+    if active_player.account_id is not None and active_player.account_id != current_user.id:
+        raise AppError("It is not your turn", status_code=403)
+
+    game.current_player_index = (game.current_player_index + 1) % len(players)
+
+    if game.current_player_index == 0:
+        game.current_round += 1
+
+    active_player.cash += get_persona_income(active_player.persona) + active_player.income_bonus
+
+    if active_player.debt > 0:
+        active_player.debt *= FLAT_RATE
+
+    active_player.net_worth = active_player.cash - active_player.debt
+
+    for player in players:
+        if player.cash < 0 and player.net_worth < 0:
+            player.bankrupt = True
+
+        session.add(player)
+    
+    survivors = [p for p in players if not p.bankrupt]
+
+    if len(survivors) == 1:
+        game.status = GameStatus.COMPLETED
+        game.winner_id = survivors[0].id
+    elif len(survivors) == 0:
+        game.status = GameStatus.COMPLETED
+        game.winner_id = None
+    elif game.current_round > game.max_rounds:
+        game.status = GameStatus.COMPLETED
+        winner = max(survivors, key=lambda p: p.net_worth)
+        game.winner_id = winner.id
+
+    session.add(game)
+    session.commit()
+    session.refresh(game)
+    
+    players = session.exec(select(Player).where(Player.game_id == game_id).order_by(Player.id)).all()
+
+    return GameSessionResponse(
+        players=players,
+        board=generate_board(game.id),
+        **game.model_dump(),
+    )
+
+
+def get_persona_income(persona: PersonaTypes):
+    if persona == PersonaTypes.FREELANCER:
+        return float(random.randint(500, 4500))
+    if persona == PersonaTypes.FAMILY:
+        return 3500.0
+    if persona == PersonaTypes.FRESH_GRADUATE:
+        return 1500.0
+    if persona == PersonaTypes.DEBT_SURVIVOR:
+        return 1800.0
