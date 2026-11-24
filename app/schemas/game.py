@@ -30,25 +30,49 @@ class MarketExpenseEvent(BaseTileEvent):
     item_name: str
     cost: float
 
-
 class ResidentialRentEvent(BaseTileEvent):
     event_type: Literal["residential_rent"] = "residential_rent"
     rent_amount: float
+
 
 class UniversityEvent(BaseTileEvent):
     event_type: Literal["university_event"] = "university_event"
     program_field: str
 
 
+class CityCenterEvent(BaseTileEvent):
+    event_type: Literal["city_center_event"] = "city_center_event"
+    category: str
+
+
+class OfficeEvent(BaseTileEvent):
+    event_type: Literal["office_event"] = "office_event"
+    role_impact: str
+
+
+class SlumsEvent(BaseTileEvent):
+    event_type: Literal["slums_event"] = "slums_event"
+    risk_level: str
+
+
+class HospitalEvent(BaseTileEvent):
+    event_type: Literal["hospital_event"] = "hospital_event"
+    procedure: str
+
+
+class InvestmentEvent(BaseTileEvent):
+    event_type: Literal["investment_event"] = "investment_event"
+    asset_class: str
+
 TileEvent = Annotated[
-    Union[BankLoanEvent, MarketExpenseEvent, ResidentialRentEvent, UniversityEvent],
+    Union[BankLoanEvent, MarketExpenseEvent, ResidentialRentEvent, UniversityEvent, CityCenterEvent, OfficeEvent, SlumsEvent, HospitalEvent, InvestmentEvent],
     Field(discriminator="event_type"),
 ]
 
 
 class Tile(BaseModel):
     district: DistrictTypes
-    x: int = Field(ge=0, le=8)
+    x: int = Field(ge=0, le=8)  
     y: int = Field(ge=0, le=8)
     is_landmark: bool = False
     has_event: bool = False

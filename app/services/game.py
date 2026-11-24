@@ -1,3 +1,4 @@
+from app.services.events import DISTRICT_LAYOUT, DISTRICT_EVENT_POOLS, resolve_tile_event
 import random
 from app.schemas.game import PlayerActionRequest, PlayerActionResponse, MarketExpenseEvent, UniversityEvent, ExplanationPanel, BankLoanEvent, ResidentialRentEvent
 from app.schemas.game import GameSessionResponse
@@ -38,38 +39,6 @@ PERSONA_STARTING_STATS: dict[PersonaTypes, dict[str, float]] = {
         "net_worth": -64950.0,
     },
 }
-
-
-DISTRICT_LAYOUT: list[list[DistrictTypes]] = [
-    [DistrictTypes.UNIVERSITY, DistrictTypes.RESIDENTIAL, DistrictTypes.BANK],
-    [DistrictTypes.MARKET, DistrictTypes.CITY_CENTER, DistrictTypes.OFFICE],
-    [DistrictTypes.SLUMS, DistrictTypes.HOSPITAL, DistrictTypes.INVESTMENT],
-]
-
-DISTRICT_EVENT_POOLS: dict[DistrictTypes, list[str]] = {
-    DistrictTypes.MARKET: [
-        "market_grocery_inflation",  # Negative: -$150
-        "market_side_hustle",        # Positive: +$300
-        "market_appliance_repair",   # Negative: -$400
-        "market_bulk_discount",      # Positive: +$150
-    ],
-    DistrictTypes.BANK: [
-        "bank_personal_loan",        # Liquidity: +$1000 cash, +$1240 debt
-        "bank_savings_interest",     # Positive: +$120
-        "bank_overdraft_fee",        # Negative: -$35
-    ],
-    DistrictTypes.RESIDENTIAL: [
-        "residential_monthly_rent",   # Negative: -$300
-        "residential_roommate_sublet",# Positive: +$450
-        "residential_rent_hike",      # Negative: -$200
-    ],
-    DistrictTypes.UNIVERSITY: [
-        "university_upskill",
-        "university_merit_grant",
-        "university_student_loan_interest"
-    ]
-}
-
 
 def create_game_with_bots(
     session: Session, game_in: GameCreate, current_user: AccountTable
@@ -209,205 +178,6 @@ def get_game_session_with_id(session: Session, game_id: int):
     )
 
 
-def resolve_tile_event(event_type: str, player: Player):
-    # MARKET DISTRICT TILE EVENTS
-    if event_type == "market_grocery_inflation":
-        return MarketExpenseEvent(
-            item_name="Groceries",
-            cost=150.0,
-            cash_delta=-150.0,
-            description="Supply chain disruption caused a sudden grocery inflation spike.",
-            explanation=ExplanationPanel(
-                title="Consumer Price Inflation",
-                concept="Cost of Living Spikes",
-                lesson="Inflation increases the cost of everyday non-discretionary necessities like food and toiletries.",
-                actionable_takeaway="Keep a monthly buffer in checking so basic necessities don't force you into credit card debt."
-            )
-        )
-    if event_type == "market_side_hustle":
-        # Freelancer passive ability: Hustle yields 2x income
-        payout = 600.0 if player.persona == PersonaTypes.FREELANCER else 300.0
-        return MarketExpenseEvent(
-            item_name="Side Hustle Stall",
-            cost=0.0,
-            cash_delta=payout,
-            description=f"Earned ${payout:.0f} running a weekend pop-up stall!",
-            explanation=ExplanationPanel(
-                title="Active vs. Passive Income",
-                concept="Income Diversification",
-                lesson="Developing secondary income streams accelerates debt payoff and builds emergency reserves.",
-                actionable_takeaway="Invest spare time into high-margin freelance skills to supplement your base salary."
-            )
-        )
-    if event_type == "market_appliance_repair":
-        return MarketExpenseEvent(
-            item_name="Refrigerator Repair",
-            cost=400.0,
-            cash_delta=-400.0,
-            description="The home refrigerator broke down, requiring emergency compressor repairs.",
-            explanation=ExplanationPanel(
-                title="Sinking Funds for Durables",
-                concept="Unplanned Household Maintenance",
-                lesson="Household appliances have finite lifespans; failure to plan for repairs leads to high-interest borrowing.",
-                actionable_takeaway="Maintain a dedicated sinking fund for home appliance and vehicle repairs."
-            )
-        )
-    if event_type == "market_bulk_discount":
-        return MarketExpenseEvent(
-            item_name="Wholesale Co-op Groceries",
-            cost=0.0,
-            cash_delta=150.0,
-            description="Bought household staples in bulk at the co-op warehouse, saving $150!",
-            explanation=ExplanationPanel(
-                title="Economies of Scale in Budgeting",
-                concept="Unit Economics",
-                lesson="Purchasing non-perishable goods in bulk lowers per-unit costs and frees up monthly cash flow.",
-                actionable_takeaway="Buy non-perishable staples in volume when unit discounts exceed 20%."
-            )
-        )
-
-    # BANK DISTRICT TILE EVENTS
-    if event_type == "bank_personal_loan":
-        loan = 1000.0
-        rate = 0.08
-        return BankLoanEvent(
-            loan_amount=loan,
-            interest_rate=rate,
-            cash_delta=loan,
-            debt_delta=loan,
-            description=f"Approved for a ${loan:.0f} personal bank credit line at {rate*100:.0f}% interest.",
-            explanation=ExplanationPanel(
-                title="Installment Credit & Liquidity",
-                concept="Principal vs. Interest Rates",
-                lesson="A personal bank loan provides cash liquidity, but adds a legal liability that must be serviced with interest.",
-                actionable_takeaway="Borrow only what you can comfortably pay off before compound interest penalizes your net worth."
-            )
-        )
-    if event_type == "bank_savings_interest":
-        interest = 120.0
-        return BankLoanEvent(
-            loan_amount=0.0,
-            interest_rate=0.0,
-            cash_delta=interest,
-            description=f"High-Yield Savings Account (HYSA) dividend payout credited ${interest:.0f}!",
-            explanation=ExplanationPanel(
-                title="The Power of Compounding APY",
-                concept="Annual Percentage Yield (APY)",
-                lesson="Cash deposited in high-yield accounts generates passive compounding interest risk-free.",
-                actionable_takeaway="Keep your emergency reserves in an HYSA to ensure inflation does not erode your purchasing power."
-            )
-        )
-    if event_type == "bank_overdraft_fee":
-        fee = 35.0
-        return BankLoanEvent(
-            loan_amount=0.0,
-            interest_rate=0.0,
-            cash_delta=-fee,
-            description=f"Account dropped below minimum threshold: ${fee:.0f} overdraft penalty deducted.",
-            explanation=ExplanationPanel(
-                title="Banking Fee Structures",
-                concept="Overdraft & Minimum Balance Fees",
-                lesson="Traditional banks charge predatory fees when balances drop below artificial minimum thresholds.",
-                actionable_takeaway="Opt out of automatic overdraft protection and link checking to an HYSA cushion."
-            )
-        )
-
-    # RESIDENTIAL DISTRICT TILE EVENTS
-    if event_type == "residential_monthly_rent":
-        # Family persona pays higher rent for larger living space
-        rent = 500.0 if player.persona == PersonaTypes.FAMILY else 300.0
-        return ResidentialRentEvent(
-            rent_amount=rent,
-            cash_delta=-rent,
-            description=f"Monthly housing payment due: ${rent:.0f} paid to building landlord.",
-            explanation=ExplanationPanel(
-                title="Fixed Housing Liabilities",
-                concept="The 30% Housing Expense Ratio",
-                lesson="Housing is typically an individual's largest recurring non-negotiable expense.",
-                actionable_takeaway="Keep total housing costs under 30% of gross monthly income to avoid becoming 'house-poor'."
-            )
-        )
-    if event_type == "residential_roommate_sublet":
-        sublet = 450.0
-        return ResidentialRentEvent(
-            rent_amount=0.0,
-            cash_delta=sublet,
-            description=f"Sublet your spare room on a lease agreement, collecting ${sublet:.0f} in rental income!",
-            explanation=ExplanationPanel(
-                title="House Hacking & Cost Offsetting",
-                concept="Offsetting Fixed Housing Liabilities",
-                lesson="Sharing residential living space directly slashes your largest monthly expense.",
-                actionable_takeaway="House hacking early in your career unlocks hundreds of dollars in investable cash flow."
-            )
-        )
-    if event_type == "residential_rent_hike":
-        hike = 200.0
-        return ResidentialRentEvent(
-            rent_amount=hike,
-            cash_delta=-hike,
-            description=f"Neighborhood property valuation increase triggered a sudden ${hike:.0f} monthly lease hike.",
-            explanation=ExplanationPanel(
-                title="Tenant Exposure to Real Estate Inflation",
-                concept="Lease Escalation Clauses",
-                lesson="Renters do not capture property appreciation; instead, landlords pass tax and valuation hikes onto tenants.",
-                actionable_takeaway="Build an emergency savings cushion to withstand lease renewal price increases."
-            )
-        )
-    
-    # UNIVERSITY DISTRICT TILE EVENTS
-    if event_type == "university_upskill":
-        is_grad = player.persona == PersonaTypes.FRESH_GRADUATE
-        tuition = 400.0 if is_grad else 800.0
-        raise_amount = 500.0 if is_grad else 300.0
-        return UniversityEvent(
-            program_field="Career Upskill Certificate",
-            cash_delta=-tuition,
-            income_delta=raise_amount,
-            description=(
-                f"Completed an upskill certificate for ${tuition:.0f} tuition, "
-                f"permanently boosting per-turn income by +${raise_amount:.0f}!"
-            ),
-            explanation=ExplanationPanel(
-                title="Return on Investment (ROI) in Human Capital",
-                concept="Earning Power Compounding",
-                lesson="Spending cash upfront on high-demand skills permanently raises your recurring income stream, paying back the tuition over just a few turns.",
-                actionable_takeaway="Evaluate education expenses by payback period: how many paychecks will the raise take to recover the tuition cost?",
-            ),
-        )
-    if event_type == "university_merit_grant":
-        grant = 500.0
-        return UniversityEvent(
-            program_field="Academic Research Stipend",
-            cash_delta=grant,
-            description=f"Awarded a ${grant:.0f} university merit grant for research work!",
-            explanation=ExplanationPanel(
-                title="Non-Dilutive Education Funding",
-                concept="Grants & Scholarships vs. Loans",
-                lesson="Unlike student loans, grants and stipends inject cash without adding principal debt or future interest obligations.",
-                actionable_takeaway="Exhaust grants, stipends, and employer tuition reimbursement before taking on student debt.",
-            ),
-        )
-    if event_type == "university_student_loan_interest":
-        interest_hit = 250.0 if player.debt > 0 else 0.0
-        return UniversityEvent(
-            program_field="Student Loan Servicing",
-            debt_delta=interest_hit,
-            description=(
-                f"Unpaid student loan interest capitalized, adding ${interest_hit:.0f} to your debt balance."
-                if interest_hit > 0
-                else "No outstanding student debt—avoided loan interest capitalization!"
-            ),
-            explanation=ExplanationPanel(
-                title="Understanding Interest Capitalization",
-                concept="Unsubsidized Loan Accrual",
-                lesson="When accrued interest goes unpaid, it capitalizes—meaning it is added to your principal balance and you begin paying interest on interest.",
-                actionable_takeaway="Making small interest-only payments during grace periods stops runaway debt compounding.",
-            ),
-        )
-    
-    return None
-
-
 def execute_player_action(
     session: Session,
     game_id: int,
@@ -512,18 +282,25 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
 
         session.add(player)
     
-    survivors = [p for p in players if not p.bankrupt]
+    board = generate_board(game_id)
 
-    if len(survivors) == 1:
-        game.status = GameStatus.COMPLETED
-        game.winner_id = survivors[0].id
-    elif len(survivors) == 0:
-        game.status = GameStatus.COMPLETED
-        game.winner_id = None
-    elif game.current_round > game.max_rounds:
-        game.status = GameStatus.COMPLETED
-        winner = max(survivors, key=lambda p: p.net_worth)
-        game.winner_id = winner.id
+    check_win_conditions(game, players)
+
+    while game.status == GameStatus.ACTIVE and players[game.current_player_index].account_id is None:
+        bot = players[game.current_player_index]
+
+        if not bot.bankrupt:
+            run_bot_helper(bot, board)
+            if bot.cash < 0 and bot.net_worth < 0:
+                bot.bankrupt = True
+            session.add(bot)
+
+        # Advance to the next turn player
+        game.current_player_index = (game.current_player_index + 1) % len(players)
+        if game.current_player_index == 0:
+            game.current_round += 1
+
+        check_win_conditions(game, players)
 
     session.add(game)
     session.commit()
@@ -533,7 +310,7 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
 
     return GameSessionResponse(
         players=players,
-        board=generate_board(game.id),
+        board=board,
         **game.model_dump(),
     )
 
@@ -547,3 +324,63 @@ def get_persona_income(persona: PersonaTypes):
         return 1500.0
     if persona == PersonaTypes.DEBT_SURVIVOR:
         return 1800.0
+
+
+def run_bot_helper(bot: Player, board: list[Tile]):
+    valid_moves = []
+
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            # Skip standing still
+            if dx == 0 and dy == 0:
+                continue
+
+            # Skip out of bounds negative steps
+            if not (0 <= bot.x + dx <= 8) or not (0 <= bot.y + dy <= 8):
+                continue
+
+            # Skip landmarks
+            if (bot.x + dx) % 3 == 1 and (bot.y + dy) % 3 == 1:
+                continue
+
+            valid_moves.append((bot.x + dx, bot.y + dy))
+    
+    bot_moves = random.choice(valid_moves)
+
+    bot.x = bot_moves[0]
+    bot.y = bot_moves[1]
+
+    event = None
+    destination_bot_tile = next((t for t in board if t.x == bot.x and t.y == bot.y), None)
+    if destination_bot_tile.has_event and destination_bot_tile.event_type:
+        event = resolve_tile_event(destination_bot_tile.event_type, bot)
+        if event:
+            bot.cash += event.cash_delta
+            bot.debt += event.debt_delta
+            bot.income_bonus += event.income_delta
+            
+    bot.cash += get_persona_income(bot.persona) + bot.income_bonus
+    
+    if bot.debt > 0:
+        bot.debt *= FLAT_RATE
+    
+    bot.net_worth = bot.cash - bot.debt
+
+    return bot
+
+
+def check_win_conditions(game: GameSession, players: list[Player]):
+    survivors = [p for p in players if not p.bankrupt]
+
+    if len(survivors) == 1:
+        game.status = GameStatus.COMPLETED
+        game.winner_id = survivors[0].id
+    elif len(survivors) == 0:
+        game.status = GameStatus.COMPLETED
+        game.winner_id = None
+    elif game.current_round > game.max_rounds:
+        game.status = GameStatus.COMPLETED
+        winner = max(survivors, key=lambda p: p.net_worth)
+        game.winner_id = winner.id
+
+    return game
