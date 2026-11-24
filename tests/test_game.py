@@ -95,8 +95,11 @@ def test_advance_game_turn_and_financials():
     response_advance = client.post(f"/games/{response.json()["id"]}/advance", json={}, headers=headers)
 
     # Assert
+    bot = response_advance.json()["players"][1]
+
     assert response_advance.status_code == 200
-    assert response_advance.json()["current_player_index"] == 1
+    assert response_advance.json()["current_player_index"] == 0
+    assert bot["x"] != 0 or bot ["y"] != 0 
 
     before = response_valid_two_step.json()["player"]
     after = response_advance.json()["players"][0]

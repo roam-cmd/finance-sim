@@ -1035,13 +1035,15 @@ To ensure high availability and disaster recovery across unannounced cloud hyper
 - Bundle into an $O(1)$ discriminated union: `TileEvent = Annotated[Union[...], Field(discriminator="event_type")]`.
 - Define `Tile` (`district`, `x`, `y`, `is_landmark`, `has_event`, `event_type`), `GameCreate`, `GameSessionResponse` (including `winner_id: int | None = None`), `PlayerActionRequest`, and `PlayerActionResponse`.
 
-### 7.3 Procedural Seeded Board & Two-Phase Turn Engine (`app/services/game.py` & `app/routers/game.py`)
+### 7.3 Procedural Seeded Board, Events Catalog & Two-Phase Turn Engine (`app/services/events.py`, `app/services/game.py`, `app/routers/game.py`)
+- **Events Module (`app/services/events.py`):** Houses `DISTRICT_LAYOUT`, `DISTRICT_EVENT_POOLS` (all 9 districts: Market, Bank, Residential, University, City Center, Office, Slums, Hospital, Investment), and `resolve_tile_event()` with persona passives (`FRESH_GRADUATE` discounted upskill, `FREELANCER` 2× hustle/bonus, `FAMILY` Child Tax Credit, `DEBT_SURVIVOR` Slums payday immunity).
 - **Seeded Board Generator (`generate_board(seed: int)`):** Uses `rng = random.Random(game.id)` to deterministically mark center tiles (`x % 3 == 1 and y % 3 == 1`) as unsteppable landmarks and distribute 2–4 events from `DISTRICT_EVENT_POOLS` across each 3×3 district's 8 perimeter tiles.
 - **Game Lifecycle Endpoints (mounted in `app/main.py` with `prefix="/games", tags=["Games"]`):**
   1. `POST /games/` — Validates persona ownership (`InventoryPersona`), creates `GameSession` + host + bots atomically with `session.flush()`, commits, re-fetches `players` (avoiding `expire_on_commit` empty `{}` serialization), and returns `GameSessionResponse`.
   2. `GET /games/{game_id}` — Fetches session + players + deterministic seeded board; unpacks via `**current_game.model_dump()`.
   3. `POST /games/{game_id}/actions` — Validates active status, turn ownership (`active_player.account_id == current_user.id`), Chebyshev distance $1 \le \max(|\Delta x|, |\Delta y|) \le 2$, and landmark obstacle; updates position, resolves `TileEvent` by `destination_tile.event_type`, applies `cash_delta`, `debt_delta`, `income_delta`, and recalculates `net_worth`.
-  4. `POST /games/{game_id}/advance` — Executes in **Compute $\to$ Derive $\to$ Evaluate $\to$ Transition** order: adds `get_persona_income(persona) + income_bonus`, compounds debt (`* 1.02`), recalculates `net_worth`, flags bankrupt players, checks last-survivor / `max_rounds` win conditions (`if / elif / elif`), commits, and returns refreshed `GameSessionResponse`.
+  4. `POST /games/{game_id}/advance` — Executes in **Compute $\to$ Derive $\to$ Evaluate $\to$ Transition** order for the active player, checks win conditions (`check_win_conditions`), then loops through any consecutive AI bot turns (`run_bot_helper`) automatically until control returns to a human player or the match reaches `COMPLETED`.
+- **Frontend CORS (`app/main.py`):** Add local Vite origin (`http://localhost:5173` / `http://localhost:5175`) to `origins` in `CORSMiddleware`.
 
 ### 7.4 Automated Game Engine Pytest Suite (`tests/conftest.py` & `tests/test_game.py`)
 1. **Disable Rate Limiting for Pytest (`tests/conftest.py`):**
