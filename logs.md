@@ -38,7 +38,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [109. Python Runtime Type Inspection with isinstance(): Discriminated Type Narrowing, JavaScript instanceof Parity, and Polymorphic Base Class Design](#109-python-runtime-type-inspection-with-isinstance-discriminated-type-narrowing-javascript-instanceof-parity-and-polymorphic-base-class-design)
   - [111. Finding Elements in Iterables: next() with Generator Expressions vs. List Comprehensions, Lazy Evaluation, and Early-Exit Short-Circuiting](#111-finding-elements-in-iterables-next-with-generator-expressions-vs-list-comprehensions-lazy-evaluation-and-early-exit-short-circuiting)
   - [112. Python `lambda` Anonymous Functions & Key-Based Object Comparisons (`key=lambda ...` in `max()`, `min()`, and `sorted()`)](#112-python-lambda-anonymous-functions--key-based-object-comparisons-keylambda--in-max-min-and-sorted)
-- **[Tier 3: HTTP Protocol & Web Networking](#tier-3-http-protocol--web-networking)** (Concepts #17 – #20, #85, #86, #87, #110)
+- **[Tier 3: HTTP Protocol & Web Networking](#tier-3-http-protocol--web-networking)** (Concepts #17 – #20, #85, #86, #87, #110, #118)
   - [17. HTTP Headers (Request, Response & Metadata)](#17-http-headers-request-response--metadata)
   - [18. Host Binding: `0.0.0.0` vs `127.0.0.1` in Docker Containers](#18-host-binding-0.0.0.0-vs-127.0.0.1-in-docker-containers)
   - [19. FastAPI Uvicorn Execution Arguments](#19-fastapi-uvicorn-execution-arguments)
@@ -47,7 +47,8 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [86. Standard Web Ports (Port 80 HTTP vs. Port 443 HTTPS), Browser Defaults, and The Reverse Proxy Architecture](#86-standard-web-ports-port-80-http-vs-port-443-https-browser-defaults-and-the-reverse-proxy-architecture)
   - [87. Nginx Reverse Proxy Configuration (proxy_pass), Client IP Preservation (X-Real-IP, X-Forwarded-For, X-Forwarded-Proto), and Zero-Downtime Hot Reloading](#87-nginx-reverse-proxy-configuration-proxypass-client-ip-preservation-x-real-ip-x-forwarded-for-x-forwarded-proto-and-zero-downtime-hot-reloading)
   - [110. Full-Stack Static Site Architecture & Web Delivery: Domain Registrars (Namecheap), Authoritative DNS Delegation, Cloudflare Pages CI/CD, Global Anycast CDN, and Edge SSL/TLS Termination](#110-full-stack-static-site-architecture--web-delivery-domain-registrars-namecheap-authoritative-dns-delegation-cloudflare-pages-cicd-global-anycast-cdn-and-edge-ssltls-termination)
-- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113)
+  - [118. HTTP Cookies (RFC 6265): Stateless HTTP Memory, `Set-Cookie` / `Cookie` Header Lifecycle, Attributes (`HttpOnly`, `Secure`, `SameSite`, `Max-Age`, `Path`), and Cookies vs. `localStorage`](#118-http-cookies-rfc-6265-stateless-http-memory-set-cookie--cookie-header-lifecycle-attributes-httponly-secure-samesite-max-age-path-and-cookies-vs-localstorage)
+- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115)
   - [21. Schema vs. Model Separation](#21-schema-vs.-model-separation)
   - [22. FastAPI Architecture Deep-Dive (The N-Tier Pattern)](#22-fastapi-architecture-deep-dive-the-n-tier-pattern)
   - [23. SQLModel Database Initialization: `create_engine` and `metadata.create_all`](#23-sqlmodel-database-initialization-create_engine-and-metadata.create_all)
@@ -74,7 +75,9 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [98. FastAPI OpenAPI Metadata & Router Architecture: tags, prefix, Swagger UI Grouping, and Client SDK Code Generation](#98-fastapi-openapi-metadata--router-architecture-tags-prefix-swagger-ui-grouping-and-client-sdk-code-generation)
   - [103. SQLAlchemy / SQLModel Object Lifecycle: commit(), expire_on_commit=True, The "Expired" State, and session.refresh()](#103-sqlalchemy--sqlmodel-object-lifecycle-commit-expire_on_committrue-the-expired-state-and-sessionrefresh)
   - [113. Hermetic API Testing Patterns: Disabling Rate Limiters in Pytest Fixtures (`limiter.enabled = False`) and Dynamic State-Snapshot Assertions](#113-hermetic-api-testing-patterns-disabling-rate-limiters-in-pytest-fixtures-limiterenabled--false-and-dynamic-state-snapshot-assertions)
-- **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91)
+  - [114. SQLModel Multi-Condition `.where()` (`AND` Filtering), Column Projection (`select(Model.col)`), and Existence Check vs. Collection Query](#114-sqlmodel-multi-condition-where-and-filtering-column-projection-selectmodelcol-and-existence-check-vs-collection-query)
+  - [115. Database Schema Migrations in Python (Alembic) vs. Drizzle ORM (`drizzle-kit`) and Why `SQLModel.metadata.create_all()` Does Not Alter Existing Tables](#115-database-schema-migrations-in-python-alembic-vs-drizzle-orm-drizzle-kit-and-why-sqlmodelmetadatacreate_all-does-not-alter-existing-tables)
+- **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91, #116)
   - [39. Docker Base Images](#39-docker-base-images)
   - [40. Attack Surface (Minimal Images vs Full Images)](#40-attack-surface-minimal-images-vs-full-images)
   - [41. Docker Layer Caching](#41-docker-layer-caching)
@@ -99,7 +102,8 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [89. SSH-Based Continuous Deployment (CD): Encrypted Secrets Storage, Ephemeral Runner Authentication, and Zero-Touch Remote Process Orchestration](#89-ssh-based-continuous-deployment-cd-encrypted-secrets-storage-ephemeral-runner-authentication-and-zero-touch-remote-process-orchestration)
   - [90. CI/CD Pipeline Orchestration: Directed Acyclic Graphs (needs), Production Deployment Guards (if: github.ref), and Automated SSH Dispatch](#90-cicd-pipeline-orchestration-directed-acyclic-graphs-needs-production-deployment-guards-if-githubref-and-automated-ssh-dispatch)
   - [91. Cloud Network Security Groups: Stateful Ingress Filtering, The Dynamic CI/CD Runner Dilemma, and Diagnosing TCP Black-Hole Drops (i/o timeout)](#91-cloud-network-security-groups-stateful-ingress-filtering-the-dynamic-cicd-runner-dilemma-and-diagnosing-tcp-black-hole-drops-io-timeout)
-- **[Tier 6: Security, Cryptography & Identity Management](#tier-6-security,-cryptography--identity-management)** (Concepts #52 – #57, #61 – #64, #75, #79, #88, #102, #105)
+  - [116. Running SQL Against a Containerized PostgreSQL Instance: `docker exec` (`-it` vs. `-i`), `psql` Flags (`-U`, `-d`, `-c`), and Interactive Meta-Commands (`\dt`, `\d`, `\q`)](#116-running-sql-against-a-containerized-postgresql-instance-docker-exec--it-vs--i-psql-flags--u--d--c-and-interactive-meta-commands-dt-d-q)
+- **[Tier 6: Security, Cryptography & Identity Management](#tier-6-security,-cryptography--identity-management)** (Concepts #52 – #57, #61 – #64, #75, #79, #88, #102, #105, #117)
   - [52. How Bcrypt Works (Salting, Work Factor, and Verification)](#52-how-bcrypt-works-salting-work-factor-and-verification)
   - [53. Native Bcrypt Implementation vs. Legacy Passlib (The 72-Byte Compatibility Bug)](#53-native-bcrypt-implementation-vs.-legacy-passlib-the-72-byte-compatibility-bug)
   - [54. JWT Authentication Architecture (Stateless Tokens & Password Hashing)](#54-jwt-authentication-architecture-stateless-tokens--password-hashing)
@@ -115,6 +119,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [88. Automated Public Key Infrastructure (PKI): Certbot, Let's Encrypt, The ACME Protocol (HTTP-01 Challenge), and Automated TLS/SSL Lifecycle Management](#88-automated-public-key-infrastructure-pki-certbot-lets-encrypt-the-acme-protocol-http-01-challenge-and-automated-tlsssl-lifecycle-management)
   - [102. FastAPI Route Protection Mechanics: Securing Endpoints via Dependency Injection (Depends(get_current_user)) and the Automatic Swagger UI Security Padlock (🔒) Schema Generation](#102-fastapi-route-protection-mechanics-securing-endpoints-via-dependency-injection-dependsget_current_user-and-the-automatic-swagger-ui-security-padlock--schema-generation)
   - [105. Turn-Based Domain Authorization: Identity Authentication (AuthN) vs. State-Machine Turn Authorization (AuthZ), Turn-Stealing Prevention, and Actor Invariant Checks](#105-turn-based-domain-authorization-identity-authentication-authn-vs-state-machine-turn-authorization-authz-turn-stealing-prevention-and-actor-invariant-checks)
+  - [117. `httpOnly` Cookies, XSS Token Theft vs. `localStorage`, and Refresh Token Architecture (`POST /auth/refresh`)](#117-httponly-cookies-xss-token-theft-vs-localstorage-and-refresh-token-architecture-post-authrefresh)
 - **[Tier 7: Advanced Architecture & Distributed Systems](#tier-7-advanced-architecture--distributed-systems)** (Concepts #58 – #60, #66, #84, #92, #93, #101, #106, #107)
   - [58. ActiveRecord vs. Data Mapper Pattern & Separation of Concerns in FastAPI](#58-activerecord-vs.-data-mapper-pattern--separation-of-concerns-in-fastapi)
   - [59. Idempotency & Idempotency Keys in Distributed & Financial Systems](#59-idempotency--idempotency-keys-in-distributed--financial-systems)
@@ -2106,6 +2111,64 @@ git add . && git commit -m "feat(portfolio): add new certification and project d
 
 ---
 
+### 118. HTTP Cookies (RFC 6265): Stateless HTTP Memory, `Set-Cookie` / `Cookie` Header Lifecycle, Attributes (`HttpOnly`, `Secure`, `SameSite`, `Max-Age`, `Path`), and Cookies vs. `localStorage`
+
+**Date:** 2026-11-25
+
+**1. What Is an HTTP Cookie?**
+An **HTTP cookie** is a tiny piece of key-value text data (usually under 4 KB, e.g. `access_token=eyJhbGci...`) that a **server asks a browser to store**, and that the **browser automatically sends back** to that server on future HTTP requests.
+
+**2. Why Do Cookies Exist? (HTTP Is Stateless)**
+By design, HTTP has **zero memory** between requests. If you log in with `POST /auth/login` and 1 second later send `POST /games/1/actions`, HTTP treats the second request as coming from a complete stranger unless you attach proof of who you are. Cookies were invented to give stateless HTTP a built-in, browser-managed memory mechanism.
+
+**3. How the Cookie Lifecycle Works Over HTTP:**
+
+```text
+Step 1: Login (Server issues the cookie)
+  Browser  ──── POST /auth/login (email + password) ────►  FastAPI
+  Browser  ◄─── 200 OK                               ────  FastAPI
+                Set-Cookie: access_token=eyJ...; HttpOnly; SameSite=Lax; Max-Age=1800
+
+Step 2: Browser saves the cookie
+  Browser stores `access_token=eyJ...` in its internal cookie jar tied to that domain.
+
+Step 3: Future Requests (Browser attaches it automatically)
+  Browser  ──── POST /games/1/actions                ────►  FastAPI
+                Cookie: access_token=eyJ...
+
+  FastAPI reads `request.cookies.get("access_token")`, verifies the JWT, and knows who you are!
+
+Step 4: Logout (Server expires the cookie)
+  Browser  ──── POST /auth/logout                    ────►  FastAPI
+  Browser  ◄─── 200 OK                               ────  FastAPI
+                Set-Cookie: access_token=""; Max-Age=0
+
+  Browser sees Max-Age=0 and immediately deletes the cookie.
+```
+
+**4. Key Cookie Attributes (Flags):**
+When FastAPI calls `response.set_cookie(...)`, each parameter adds a rule to the `Set-Cookie` header that the browser strictly enforces:
+
+| Attribute | FastAPI Parameter | What the Browser Does |
+|---|---|---|
+| **`HttpOnly`** | `httponly=True` | Hides the cookie from `document.cookie` / JavaScript (blocks direct XSS token theft). |
+| **`Secure`** | `secure=True` | Only transmits the cookie over encrypted **HTTPS** connections (never plain HTTP). |
+| **`SameSite`** | `samesite="lax"` / `"strict"` / `"none"` | Controls whether the cookie is sent on cross-site requests (defends against CSRF; `"none"` requires `secure=True` for cross-origin apps like Cloudflare Pages $\to$ EC2). |
+| **`Max-Age` / `Expires`** | `max_age=1800` | Sets how long (in seconds) the browser keeps the cookie before auto-deleting it. Without it, the cookie is a **session cookie** deleted when the browser closes. |
+| **`Path` / `Domain`** | `path="/"` | Restricts which URLs/hosts the browser is allowed to send the cookie to. |
+
+**5. Cookies vs. `localStorage`:**
+
+| Feature | HTTP Cookie (`HttpOnly`) | `localStorage` |
+|---|---|---|
+| **Who manages sending it?** | **Browser automatically** attaches it via the `Cookie` header (with `credentials: "include"`). | **Your JavaScript** must manually read it and attach `Authorization: Bearer ...`. |
+| **Readable by JavaScript?** | **No** (when `httponly=True`). | **Yes** (any script on the page can read it). |
+| **Built-in Expiration?** | **Yes** (`Max-Age` / `Expires`). | **No** (persists forever until manually deleted). |
+| **Size Limit** | ~4 KB per cookie. | ~5–10 MB per origin. |
+| **Best Used For** | Authentication tokens (`access_token`, `refresh_token`), session IDs. | Non-sensitive UI state (e.g., last active `game_id` for "Resume Match", theme preference). |
+
+---
+
 ## Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)
 
 ### 21. Schema vs. Model Separation
@@ -3530,6 +3593,76 @@ This guarantees the test verifies the **exact mathematical contract** of `/advan
 
 ---
 
+### 114. SQLModel Multi-Condition `.where()` (`AND` Filtering), Column Projection (`select(Model.col)`), and Existence Check vs. Collection Query
+
+**Date:** 2026-11-25
+
+**1. Multi-Condition `.where(cond1, cond2)` as Implicit SQL `AND`**
+When filtering a table on multiple columns simultaneously in SQLModel/SQLAlchemy, passing comma-separated expressions to `.where(...)` compiles directly into a SQL `AND` clause:
+
+```python
+unlocked_persona = session.exec(
+    select(InventoryPersona).where(
+        InventoryPersona.account_id == current_user.id,
+        InventoryPersona.persona == game_in.persona,
+    )
+).first()
+```
+
+**Line-by-Line Breakdown:**
+- **`select(InventoryPersona)`** — Queries the `inventorypersona` table (selecting all columns to hydrate full ORM objects).
+- **`.where(cond1, cond2)`** — Requires **both** conditions to be true (`AND`):
+  1. `InventoryPersona.account_id == current_user.id` — the row belongs to the authenticated user.
+  2. `InventoryPersona.persona == game_in.persona` — the row matches the specific persona they requested.
+- **`session.exec(...)`** — Compiles and sends the SQL query to PostgreSQL.
+- **`.first()`** — Returns the matching `InventoryPersona` instance if found, or `None` if no match exists (commonly paired with `if not unlocked_persona: raise AppError(..., status_code=403)`).
+
+**Compiled SQL Equivalent:**
+```sql
+SELECT *
+FROM inventorypersona
+WHERE account_id = <current_user.id>
+  AND persona = <game_in.persona>
+LIMIT 1;
+```
+
+**2. Existence Check (`.first()`) vs. Collection Listing + Column Projection (`select(Model.col)` + `.all()`)**
+Comparing a single-record ownership guard against a collection endpoint (such as `GET /user/me/personas`):
+
+| Pattern | SQLModel Query | Return Type | Use Case |
+|:---|:---|:---|:---|
+| **Single-Item Ownership Check** | `session.exec(select(InventoryPersona).where(InventoryPersona.account_id == uid, InventoryPersona.persona == p)).first()` | `InventoryPersona \| None` | Verify whether a user owns one specific item before allowing an action (`403` if `None`). |
+| **Full-Row Collection Query** | `session.exec(select(InventoryPersona).where(InventoryPersona.account_id == uid)).all()` | `list[InventoryPersona]` | Fetch every owned record including metadata (`id`, `unlocked_at`). |
+| **Column Projection Query** | `session.exec(select(InventoryPersona.persona).where(InventoryPersona.account_id == uid)).all()` | `list[PersonaTypes]` | Fetch **only** the needed column values directly from PostgreSQL without hydrating full ORM objects. |
+
+---
+
+### 115. Database Schema Migrations in Python (Alembic) vs. Drizzle ORM (`drizzle-kit`) and Why `SQLModel.metadata.create_all()` Does Not Alter Existing Tables
+
+**Date:** 2026-11-25
+
+**1. The Python / SQLModel Equivalent of Drizzle Kit: Alembic**
+In the PERN stack with Drizzle ORM, schema changes are generated and applied with `drizzle-kit generate` and `drizzle-kit migrate`. In the FastAPI + SQLModel ecosystem, the exact industry-standard equivalent is **Alembic**—written by the creator of SQLAlchemy (which SQLModel is built directly on top of).
+
+**2. 1:1 Mapping: Drizzle ORM $\leftrightarrow$ SQLModel + Alembic**
+
+| Step | PERN + Drizzle ORM | FastAPI + SQLModel + Alembic |
+|:---|:---|:---|
+| **Schema source of truth** | `schema.ts` | `app/models/*.py` (registered in `SQLModel.metadata`) |
+| **Config file** | `drizzle.config.ts` | `alembic.ini` + `alembic/env.py` (`target_metadata = SQLModel.metadata`) |
+| **Generate migration** | `drizzle-kit generate` (`npm run dev:generate`) | `uv run alembic revision --autogenerate -m "add has_moved"` |
+| **Apply migration** | `drizzle-kit migrate` (`npm run dev:migrate`) | `uv run alembic upgrade head` |
+| **Rollback last step** | Manual SQL / down migration | `uv run alembic downgrade -1` |
+| **Tracking table in Postgres** | `__drizzle_migrations` | `alembic_version` |
+
+**3. Why `SQLModel.metadata.create_all(engine)` Requires Manual `ALTER TABLE` Without Alembic**
+- `SQLModel.metadata.create_all(engine)` inspects PostgreSQL and **only creates tables that do not exist yet** (`CREATE TABLE IF NOT EXISTS ...`).
+- It never diffs columns or generates `ALTER TABLE` statements on existing tables. When adding a new column (such as `has_moved` on `gamesession` or `income_bonus` on `player`) to an already-created database:
+  - **Quick Dev Approach:** Run an explicit `ALTER TABLE` inside PostgreSQL (`psql`) or recreate the local Docker dev volume.
+  - **Production Approach:** Install Alembic (`uv add alembic`), initialize (`alembic init alembic`), point `alembic/env.py` to `import app.models` and `target_metadata = SQLModel.metadata`, and run `alembic upgrade head` in deployment pipelines so every schema change is version-controlled, repeatable, and reversible.
+
+---
+
 ## Tier 5: Containerization & Infrastructure (Docker & Compose)
 
 ### 39. Docker Base Images
@@ -4190,6 +4323,38 @@ During Milestone 3, we hardened the EC2 Security Group by restricting SSH (Port 
 | **Ephemeral IP Whitelisting (Just-In-Time Ingress)** | Workflow queries runner's public IP (`curl https://ifconfig.me`), uses AWS CLI in a pre-step to add rule (`aws ec2 authorize-security-group-ingress`), and deletes it on job completion. | Restricts port 22 access to runner lifespan, but requires AWS IAM credentials configured inside GitHub Secrets. |
 | **AWS Systems Manager (SSM) Session Manager** *(Milestone 6/7)* | EC2 runs the Amazon SSM Agent. GitHub Actions initiates deployment via `aws ssm send-command` using IAM role credentials. | **Zero open inbound ports.** Port 22 can be completely closed in the Security Group. Traffic flows outbound over encrypted HTTPS to AWS SSM. |
 | **VPC Self-Hosted Runners** *(Enterprise)* | Deploy GitHub Actions runner container directly inside private VPC subnet. | Runner communicates with EC2 over private IP (`172.31.x.x`). Zero public internet exposure. |
+
+---
+
+### 116. Running SQL Against a Containerized PostgreSQL Instance: `docker exec` (`-it` vs. `-i`), `psql` Flags (`-U`, `-d`, `-c`), and Interactive Meta-Commands (`\dt`, `\d`, `\q`)
+
+**Date:** 2026-11-25
+
+**1. Why Typing SQL Directly in Bash Fails (`bash: ALTER: command not found`)**
+Bash is a Linux command interpreter—it searches `$PATH` for executable binaries (`ls`, `git`, `docker`). SQL statements like `ALTER TABLE ...` are only understood by the PostgreSQL database engine via a SQL client such as **`psql`**. Because PostgreSQL is running inside the `postgres-dev` Docker container (from `docker-compose.yml`), you use `docker exec` to launch `psql` inside that container.
+
+**2. Two Ways to Execute SQL Inside the `postgres-dev` Container:**
+
+| Mode | Command | When to Use |
+|:---|:---|:---|
+| **Interactive `psql` Shell (`-it`)** | `docker exec -it postgres-dev psql -U postgres -d finance-sim-db` | When you want to explore tables, run multiple queries, inspect schemas, and see live output at the `finance-sim-db=#` prompt. |
+| **Non-Interactive One-Liner (`-i ... -c`)** | `docker exec -i postgres-dev psql -U postgres -d finance-sim-db -c "ALTER TABLE gamesession ADD COLUMN has_moved BOOLEAN NOT NULL DEFAULT FALSE;"` | When you want to run a single SQL command from bash, scripts, or CI/CD without entering an interactive prompt. |
+| **Start Only the DB Container** | `docker compose up -d db` | When `postgres-dev` is stopped and you want to start just the PostgreSQL service in the background (`-d` = detached). |
+
+**3. Flag-by-Flag Breakdown:**
+- `docker exec`: Runs a command inside an already-running container.
+- `-i` (`--interactive`): Keeps `STDIN` open so input can be sent into the container.
+- `-t` (`--tty`): Allocates a pseudo-terminal (needed for an interactive prompt with line editing; omit `-t` in scripts/one-liners).
+- `postgres-dev`: The `container_name` defined in `docker-compose.yml`.
+- `psql`: PostgreSQL's official CLI client (pre-installed inside the `postgres:16` image).
+- `-U postgres`: Connects as PostgreSQL role/user `postgres`.
+- `-d finance-sim-db`: Connects directly to the `finance-sim-db` database.
+- `-c "<SQL>"`: Executes a single SQL command string and exits immediately.
+
+**4. Essential `psql` Interactive Meta-Commands (Start with `\`):**
+- `\dt` — Lists all tables in the current database.
+- `\d gamesession` — Describes the columns, data types, defaults, primary keys, and constraints of the `gamesession` table (great for verifying `ALTER TABLE` worked).
+- `\q` — Quits the `psql` shell and returns to your host bash prompt.
 
 ---
 
@@ -5139,6 +5304,204 @@ Incoming HTTP Request (POST /games/5/actions)
    For AI bot players, `account_id` is set to `None`. If a human user attempts to send an action for a bot's turn, `active_player.account_id` (`None`) does not match `current_user.id` (`1`), stopping clients from hijacking automated opponents.
 3. **Third-Party Match Tampering:**
    A logged-in user who is not even a participant in Game 5 cannot send moves for either player.
+
+---
+
+### 117. `httpOnly` Cookies, XSS Token Theft vs. `localStorage`, and Refresh Token Architecture (`POST /auth/refresh`)
+
+**Date:** 2026-11-25
+
+This is describing a **security improvement for your web application**, specifically how to protect player authentication while allowing someone to play a game for longer than 30 minutes without being logged out.
+
+There are two main problems being addressed:
+1. **Security (XSS):** Where you store authentication tokens.
+2. **30-minute cutoff:** How players stay logged in when their access token expires.
+
+Let's break them down.
+
+#### 1. Security (XSS) — Why not use `localStorage` for JWTs?
+
+First, let's understand what a JWT is.
+
+A **JWT (JSON Web Token)** is a token that proves a user has successfully authenticated.
+
+For example, imagine a player logs into your game:
+1. Player enters their username and password.
+2. Backend verifies their credentials.
+3. Backend gives the frontend an access token (JWT).
+4. Frontend uses that token when communicating with the backend.
+
+For example:
+
+```javascript
+fetch("/api/player/profile", {
+  headers: {
+    Authorization: `Bearer ${accessToken}`
+  }
+});
+```
+
+The backend receives the token and checks whether the player is authenticated.
+
+**The problem with `localStorage`**
+
+You might be tempted to save the JWT like this:
+
+```javascript
+localStorage.setItem("accessToken", token);
+```
+
+The problem is that JavaScript running on your webpage can access `localStorage`.
+
+Consider this scenario:
+- Your website has a security vulnerability.
+- An attacker manages to inject malicious JavaScript into your webpage.
+- That JavaScript can access your browser's `localStorage`.
+- It can steal the JWT.
+- The attacker may then use the stolen token to impersonate the player.
+
+This type of attack is called **XSS (Cross-Site Scripting)**.
+
+```text
+How an XSS attack can steal a JWT
+
+  Browser localStorage
+  accessToken = "eyJhbGci..."
+        ↓
+  Malicious JavaScript
+  Reads the token from localStorage.
+        ↓
+  Stolen JWT
+  Attacker can attempt to use the stolen token to access protected resources.
+```
+
+**The solution: `httpOnly` cookies**
+
+Instead of storing your refresh token in `localStorage`, you store it in an **`httpOnly` cookie**.
+
+What makes it different?
+
+An `httpOnly` cookie is managed by the browser, and JavaScript cannot read its value.
+
+For example, your FastAPI backend can issue a cookie:
+
+```python
+response.set_cookie(
+    key="refresh_token",
+    value=refresh_token,
+    httponly=True,
+    secure=True,
+    samesite="lax"
+)
+```
+
+Here's what those settings mean:
+
+| Setting | Purpose |
+|---|---|
+| `httponly=True` | JavaScript cannot read the cookie. |
+| `secure=True` | Cookie is only sent over HTTPS. |
+| `samesite="lax"` | Helps protect against cross-site request forgery (CSRF). |
+
+**`localStorage` vs. `httpOnly` cookie:**
+- **`localStorage`** — *JavaScript accessible:* An injected script can read the stored token.
+- **`httpOnly` cookie** — *JavaScript inaccessible:* The browser manages the cookie and sends it automatically when appropriate.
+
+**Important:** `httpOnly` cookies reduce the risk of token theft through XSS, but they don't eliminate XSS itself. Malicious scripts could still perform actions through the victim's authenticated browser.
+
+---
+
+#### 2. The 30-minute cutoff — Why do we need refresh tokens?
+
+Now let's talk about the second problem.
+
+Imagine your game has a match that lasts 35 minutes.
+
+However, your access token expires after 30 minutes.
+
+Here's what happens:
+
+```text
+Example: 35-minute game
+
+1. Minute 0 — Player logs in [Authenticated]
+   Backend issues an access token valid for 30 minutes and a longer-lived refresh token.
+
+2. Minute 18 — Player is playing [Still authenticated]
+   Access token is still valid. The player can make API requests.
+
+3. Minute 30 — Access token expires [Access token expired]
+   The old access token can no longer authorize protected API requests.
+
+4. Minute 31 — Player makes another request [401 Unauthorized]
+   Without a refresh mechanism, the player gets kicked out or cannot continue playing.
+
+5. Minute 35 — Match ends
+   The player should have been able to finish the game without needing to log in again.
+```
+
+This is why we introduce a second type of token.
+
+**Access token vs. refresh token**
+
+These two tokens have different responsibilities.
+
+| | Access token | Refresh token |
+|---|---|---|
+| **Purpose** | Access protected APIs | Obtain a new access token |
+| **Lifetime** | 30 minutes | Longer-lived |
+| **Storage** | Frontend memory (or `httpOnly` cookie) | `httpOnly` cookie |
+| **Usage** | Sent with API requests | Sent to refresh endpoint |
+
+Think of them this way:
+- **Access token:** Your temporary entry ticket.
+- **Refresh token:** Your credential for obtaining another entry ticket.
+
+Your access token expires, but your refresh token can still be valid.
+
+---
+
+#### 3. How `POST /auth/refresh` works
+
+When the access token expires, the frontend can request a replacement using the refresh token.
+
+The process looks like this:
+
+```text
+Token refresh process
+
+1. React Frontend
+   Player continues playing the game.
+        ↓
+2. Access token expires (30-minute expiration)
+        ↓
+3. POST /auth/refresh
+   Browser automatically attaches the httpOnly refresh cookie, provided the cookie's scope and request settings allow it.
+        ↓
+4. FastAPI Backend
+   Validates the refresh token and checks whether it is still valid.
+        ↓
+5. New access token issued (Authentication renewed)
+   Frontend receives a fresh access token.
+        ↓
+6. Game continues (No need to log in again!)
+```
+
+Notice that the player doesn't have to do anything manually.
+
+The frontend handles the refresh request in the background.
+
+---
+
+#### 4. Putting everything together
+
+Let's connect the two problems.
+
+| Problem | Solution | Benefit |
+|---|---|---|
+| XSS can steal tokens from `localStorage` | Store refresh token in an `httpOnly` cookie | Makes direct JavaScript token theft harder |
+| Access token expires after 30 minutes | Implement `/auth/refresh` | Allows players to continue playing |
+| Player gets kicked out during a match | Automatically refresh the access token | Avoids unnecessary interruptions |
 
 ---
 

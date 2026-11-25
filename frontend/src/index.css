@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #0B0D0C;
+  --color-surface: #141716;
+  --color-surface-raised: #1C211F;
+  --color-cream: #F2EFE9;
+  --color-muted: #A3A098;
+  --color-emerald-accent: #40916C;
+  --color-emerald-deep: #2D6A4F;
+  --color-emerald-dark: #1B4332;
+  --color-brass: #D4A843;
+  --color-brass-light: #E6C36A;
+  --color-crimson: #E05A5E;
+
+  --font-dots: "Doto", "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-cream);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-dots);
+    letter-spacing: -0.02em;
+  }
+}
+
+.font-dots {
+  font-family: var(--font-dots);
+}
+
+.money {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Full "Printed in Dots" Halftone Press System */
+.bg-halftone-grain {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(
+    rgba(242, 239, 233, 0.11) 1.2px,
+    transparent 1.2px
+  );
+  background-size: 10px 10px;
+}
+
+.halftone-surface {
+  background-color: var(--color-surface);
+  background-image:
+    radial-gradient(rgba(242, 239, 233, 0.055) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(242, 239, 233, 0.025) 0%, transparent 45%);
+  background-size: 8px 8px, 100% 100%;
+}
+
+.halftone-header {
+  background-color: rgba(20, 23, 22, 0.94);
+  background-image:
+    radial-gradient(rgba(212, 168, 67, 0.11) 1px, transparent 1px),
+    radial-gradient(rgba(242, 239, 233, 0.06) 1px, transparent 1px);
+  background-size: 12px 12px, 6px 6px;
+  background-position: 0 0, 3px 3px;
+}
+
+.halftone-border {
+  border-style: dotted;
+}
+
+.halftone-tile-wash {
+  background-image: radial-gradient(
+    rgba(242, 239, 233, 0.085) 0.9px,
+    transparent 0.9px
+  );
+  background-size: 6px 6px;
+}
+
+.halftone-btn {
+  position: relative;
+  background-image: radial-gradient(
+    rgba(242, 239, 233, 0.07) 1px,
+    transparent 1px
+  );
+  background-size: 6px 6px;
+}
+
+.halftone-btn:hover:not(:disabled) {
+  background-image: radial-gradient(
+    rgba(242, 239, 233, 0.14) 1.1px,
+    transparent 1.1px
+  );
+  background-size: 6px 6px;
+}
+
+/* 3D Flip Card Utilities */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Tutorial Mini-Diagram Animations */
+@keyframes tutorialPulseDot {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes tutorialPawnStep {
+  0%,
+  20% {
+    transform: translate(0, 0);
+  }
+  35%,
+  55% {
+    transform: translate(100%, 0);
+  }
+  70%,
+  90% {
+    transform: translate(100%, 100%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes tutorialPhaseCycle {
+  0%,
+  28% {
+    border-color: rgba(64, 145, 108, 0.85);
+    background-color: rgba(45, 106, 79, 0.25);
+  }
+  33%,
+  100% {
+    border-color: rgba(242, 239, 233, 0.15);
+    background-color: rgba(11, 13, 12, 0.65);
+  }
+}
+
+@keyframes tutorialBarGrow {
+  0%,
+  100% {
+    transform: scaleX(0.72);
+  }
+  50% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-tutorial-pulse {
+  animation: tutorialPulseDot 2.2s ease-in-out infinite;
+}
+
+.animate-tutorial-pawn {
+  animation: tutorialPawnStep 4.8s ease-in-out infinite;
+}
+
+.animate-tutorial-phase-1 {
+  animation: tutorialPhaseCycle 4.5s ease-in-out infinite;
+}
+
+.animate-tutorial-phase-2 {
+  animation: tutorialPhaseCycle 4.5s ease-in-out 1.5s infinite;
+}
+
+.animate-tutorial-phase-3 {
+  animation: tutorialPhaseCycle 4.5s ease-in-out 3s infinite;
+}
+
+.animate-tutorial-bar {
+  transform-origin: left center;
+  animation: tutorialBarGrow 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

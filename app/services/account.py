@@ -4,7 +4,7 @@ from app.models.wallet import WalletTable
 from app.core.exception import AppError
 from app.models.account import AccountTable
 from sqlmodel import Session, select
-from app.schemas.account import AccountCreate, AccountUpdate
+from app.schemas.account import AccountCreate, AccountUpdate, OwnedPersonasResponse
 from app.core.security import hash_password
 
 
@@ -96,3 +96,20 @@ def delete_account(session: Session, account_id: int, current_user: AccountTable
 
     session.delete(account)
     session.commit()
+
+def get_owned_personas(session: Session, account_id: int, current_user: AccountTable):
+    account = get_account(session, account_id)
+
+    if not account:
+        raise AppError("Account not found", 404)
+
+    if current_user.id != account_id:
+        raise AppError("Not Authorized", 403)
+
+    unlocked_personas = session.exec(select(InventoryPersona.persona).where(
+        InventoryPersona.account_id == account_id,
+    )).all()
+
+    return OwnedPersonasResponse(
+        personas=unlocked_personas
+    )

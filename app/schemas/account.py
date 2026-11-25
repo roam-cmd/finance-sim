@@ -1,3 +1,4 @@
+from app.models.enums import PersonaTypes
 from pydantic import BaseModel, EmailStr, Field
 
 
@@ -24,3 +25,7 @@ class AccountUpdate(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class OwnedPersonasResponse(BaseModel):
+    personas: list[PersonaTypes]

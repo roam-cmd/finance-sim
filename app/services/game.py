@@ -204,6 +204,9 @@ def execute_player_action(
     if active_player.account_id != current_user.id:
         raise AppError("It is not your turn", status_code=403)
 
+    if game.has_moved is True:
+        raise AppError("You already moved", status_code=409)
+
     x_delta = abs(action_in.target_x - active_player.x)
     y_delta = abs(action_in.target_y - active_player.y)
 
@@ -233,8 +236,9 @@ def execute_player_action(
             active_player.income_bonus += event.income_delta
             active_player.net_worth = active_player.cash - active_player.debt
 
+    game.has_moved = True
     
-    session.add(active_player)
+    session.add_all([active_player, game])
     session.commit()
     session.refresh(active_player)
 
@@ -263,6 +267,11 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
 
     if active_player.account_id is not None and active_player.account_id != current_user.id:
         raise AppError("It is not your turn", status_code=403)
+
+    if not game.has_moved:
+        raise AppError("You haven't move yet", status_code=400)
+
+    game.has_moved = False
 
     game.current_player_index = (game.current_player_index + 1) % len(players)
 
@@ -297,6 +306,7 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
 
         # Advance to the next turn player
         game.current_player_index = (game.current_player_index + 1) % len(players)
+
         if game.current_player_index == 0:
             game.current_round += 1
 

@@ -92,6 +92,7 @@ class GameSessionResponse(BaseModel):
     current_player_index: int
     players: list[Player]
     board: list[Tile]
+    has_moved: bool = False
     winner_id: int | None = None
 
 
