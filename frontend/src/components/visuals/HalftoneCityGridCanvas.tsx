@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { DISTRICT_METADATA } from '../../constants/gameData';
+import { useTheme } from '../../context/useTheme';
 import type { DistrictType } from '../../types/game';
 
 export interface CityGridHoverInfo {
@@ -52,6 +53,7 @@ export function HalftoneCityGridCanvas({
   className = '',
   onHoverTile,
 }: HalftoneCityGridCanvasProps) {
+  const { theme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onHoverRef = useRef(onHoverTile);
   onHoverRef.current = onHoverTile;
@@ -61,6 +63,31 @@ export function HalftoneCityGridCanvas({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    const isLight = theme === 'light';
+    const palette = isLight
+      ? {
+          ambient: 'rgba(51, 104, 160, 0.16)',
+          monumentCenter: 'rgba(51, 104, 160, 0.96)',
+          hover: 'rgba(16, 38, 66, 0.95)',
+          stepEvent: 'rgba(51, 104, 160, 0.95)',
+          stepMove: 'rgba(22, 122, 85, 0.88)',
+          divider: 'rgba(51, 104, 160, 0.55)',
+          baseAlpha: 0.42,
+          monumentAlpha: 0.68,
+          eventAlpha: 0.9,
+        }
+      : {
+          ambient: 'rgba(252, 241, 208, 0.11)',
+          monumentCenter: 'rgba(244, 216, 138, 0.96)',
+          hover: 'rgba(252, 241, 208, 0.96)',
+          stepEvent: 'rgba(244, 216, 138, 0.95)',
+          stepMove: 'rgba(76, 214, 160, 0.88)',
+          divider: 'rgba(244, 216, 138, 0.6)',
+          baseAlpha: 0.34,
+          monumentAlpha: 0.62,
+          eventAlpha: 0.88,
+        };
 
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
@@ -97,11 +124,13 @@ export function HalftoneCityGridCanvas({
       ctx.clearRect(0, 0, width, height);
 
       const { size, startX, startY, cell } = getBoardGeometry();
-      const pulse = prefersReducedMotion ? 0.5 : (Math.sin(time * 0.0025) + 1) * 0.5;
+      const pulse = prefersReducedMotion
+        ? 0.5
+        : (Math.sin(time * 0.0025) + 1) * 0.5;
 
       // Ambient halftone margin screen
       const bgStep = 10;
-      ctx.fillStyle = 'rgba(242, 239, 233, 0.09)';
+      ctx.fillStyle = palette.ambient;
       for (let py = bgStep / 2; py < height; py += bgStep) {
         for (let px = bgStep / 2; px < width; px += bgStep) {
           if (
@@ -121,8 +150,11 @@ export function HalftoneCityGridCanvas({
       // 9x9 Halftone City Grid
       for (let gy = 0; gy < 9; gy += 1) {
         for (let gx = 0; gx < 9; gx += 1) {
-          const district = DISTRICT_GRID[Math.floor(gy / 3)][Math.floor(gx / 3)];
-          const [dr, dg, db] = hexToRgb(DISTRICT_METADATA[district].badgeColor);
+          const district =
+            DISTRICT_GRID[Math.floor(gy / 3)][Math.floor(gx / 3)];
+          const [dr, dg, db] = hexToRgb(
+            DISTRICT_METADATA[district].badgeColor,
+          );
           const isMonument = gx % 3 === 1 && gy % 3 === 1;
           const isEvent = !isMonument && SEALED_EVENT_TILES.has(`${gx},${gy}`);
 
@@ -149,26 +181,27 @@ export function HalftoneCityGridCanvas({
               const isCenterDot = sx === 1 && sy === 1;
 
               let r = Math.max(0.85, cell * 0.045);
-              let fill = `rgba(${dr}, ${dg}, ${db}, 0.28)`;
+              let fill = `rgba(${dr}, ${dg}, ${db}, ${palette.baseAlpha})`;
 
               if (isMonument) {
                 r = isCenterDot
                   ? cell * (0.14 + pulse * 0.03)
                   : cell * 0.07;
                 fill = isCenterDot
-                  ? 'rgba(212, 168, 67, 0.95)'
-                  : `rgba(${dr}, ${dg}, ${db}, 0.58)`;
+                  ? palette.monumentCenter
+                  : `rgba(${dr}, ${dg}, ${db}, ${palette.monumentAlpha})`;
               } else if (isHovered) {
                 r = cell * 0.11;
-                fill = 'rgba(242, 239, 233, 0.95)';
+                fill = palette.hover;
               } else if (isInOneStepRange) {
                 r = isCenterDot ? cell * 0.12 : cell * 0.085;
-                fill = isEvent && isCenterDot
-                  ? 'rgba(212, 168, 67, 0.95)'
-                  : 'rgba(64, 145, 108, 0.88)';
+                fill =
+                  isEvent && isCenterDot
+                    ? palette.stepEvent
+                    : palette.stepMove;
               } else if (isEvent && isCenterDot) {
                 r = cell * 0.105;
-                fill = `rgba(${dr}, ${dg}, ${db}, 0.85)`;
+                fill = `rgba(${dr}, ${dg}, ${db}, ${palette.eventAlpha})`;
               }
 
               ctx.fillStyle = fill;
@@ -181,7 +214,7 @@ export function HalftoneCityGridCanvas({
       }
 
       // Sector divider dots (3x3 district boundaries)
-      ctx.fillStyle = 'rgba(212, 168, 67, 0.65)';
+      ctx.fillStyle = palette.divider;
       for (const idx of [3, 6]) {
         const vx = startX + idx * cell;
         const hy = startY + idx * cell;
@@ -208,12 +241,18 @@ export function HalftoneCityGridCanvas({
       const py = e.clientY - rect.top;
       const { size, startX, startY, cell } = getBoardGeometry();
 
-      if (px >= startX && px < startX + size && py >= startY && py < startY + size) {
+      if (
+        px >= startX &&
+        px < startX + size &&
+        py >= startY &&
+        py < startY + size
+      ) {
         const gx = Math.min(8, Math.max(0, Math.floor((px - startX) / cell)));
         const gy = Math.min(8, Math.max(0, Math.floor((py - startY) / cell)));
         if (!hoveredCell || hoveredCell.x !== gx || hoveredCell.y !== gy) {
           hoveredCell = { x: gx, y: gy };
-          const district = DISTRICT_GRID[Math.floor(gy / 3)][Math.floor(gx / 3)];
+          const district =
+            DISTRICT_GRID[Math.floor(gy / 3)][Math.floor(gx / 3)];
           onHoverRef.current?.({
             x: gx,
             y: gy,
@@ -273,7 +312,7 @@ export function HalftoneCityGridCanvas({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [theme]);
 
   return (
     <canvas

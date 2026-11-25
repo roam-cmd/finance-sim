@@ -1,9 +1,23 @@
 <!doctype html>
-<html lang="en" style="background-color: #0B0D0C; color: #F2EFE9;">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Assay Coin — Financial Strategy Board Game</title>
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('assay_coin_theme') === 'light' ? 'light' : 'dark';
+          var root = document.documentElement;
+          root.dataset.theme = theme;
+          root.style.colorScheme = theme;
+          root.style.backgroundColor = theme === 'light' ? '#E5E1D5' : '#010736';
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.style.backgroundColor = '#010736';
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -11,7 +25,7 @@
       rel="stylesheet"
     />
   </head>
-  <body style="background-color: #0B0D0C; color: #F2EFE9;">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

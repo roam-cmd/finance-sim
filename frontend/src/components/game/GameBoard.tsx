@@ -340,7 +340,7 @@ export function GameBoard({
                   }
                 />
                 {isHuman && (
-                  <span className="-mt-1 px-1 py-px bg-emerald-deep text-cream border border-brass text-[8px] font-bold uppercase tracking-wider leading-none">
+                  <span className="-mt-1 px-1 py-px bg-primary text-on-primary border border-brass text-[8px] font-bold uppercase tracking-wider leading-none">
                     You
                   </span>
                 )}

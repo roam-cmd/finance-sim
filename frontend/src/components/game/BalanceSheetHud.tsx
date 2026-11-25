@@ -205,7 +205,7 @@ export function BalanceSheetHud({
               !isMyTurn || !hasMoved || isBusy || game.status !== 'active'
             }
             onClick={onEndTurn}
-            className="flex-1 px-4 py-2.5 bg-emerald-deep text-cream text-xs font-semibold uppercase tracking-wider hover:bg-emerald-accent transition-colors disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+            className="flex-1 px-4 py-2.5 bg-primary text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
           >
             <Forward className="w-4 h-4" aria-hidden="true" />
             {isBusy ? 'Settling Turn…' : 'End Turn'}

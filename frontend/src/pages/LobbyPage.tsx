@@ -17,6 +17,7 @@ import {
 import { ApiError } from '../api/client';
 import { authApi, gameApi } from '../api/endpoints';
 import { PersonaPawnSvg } from '../components/PersonaPawnSvg';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
 import { PERSONA_METADATA } from '../constants/gameData';
 import { useAuth } from '../context/useAuth';
@@ -172,6 +173,8 @@ export function LobbyPage() {
           </Link>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <ThemeToggle />
+
             <button
               type="button"
               onClick={() => setShowTutorial(true)}
@@ -189,7 +192,7 @@ export function LobbyPage() {
                 onClick={() => setProfileOpen((v) => !v)}
                 className="halftone-btn px-2.5 py-1.5 border halftone-border border-cream/25 bg-surface-raised hover:border-brass transition-colors flex items-center gap-2 cursor-pointer"
               >
-                <span className="font-dots w-6 h-6 flex items-center justify-center bg-emerald-deep border border-brass/60 text-xs font-bold text-cream uppercase">
+                <span className="font-dots w-6 h-6 flex items-center justify-center bg-primary border border-brass/60 text-xs font-bold text-on-primary uppercase">
                   {(user?.username?.[0] ?? 'P').toUpperCase()}
                 </span>
                 <span className="text-xs font-semibold text-cream max-w-[120px] truncate">
@@ -315,7 +318,7 @@ export function LobbyPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/game/${lastGameId}`)}
-                    className="px-4 py-2 bg-brass text-canvas text-xs font-semibold uppercase tracking-wider hover:bg-brass-light transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 bg-primary text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     Resume Match #{lastGameId}
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -457,7 +460,7 @@ export function LobbyPage() {
                         onClick={() => setTotalPlayers(count)}
                         className={`money px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                           totalPlayers === count
-                            ? 'bg-emerald-deep text-cream'
+                            ? 'bg-primary text-on-primary'
                             : 'text-muted hover:text-cream'
                         }`}
                       >
@@ -470,7 +473,7 @@ export function LobbyPage() {
                     type="button"
                     disabled={starting}
                     onClick={handleStartMatch}
-                    className="px-6 py-3 bg-emerald-deep text-cream text-sm font-semibold tracking-wide hover:bg-emerald-accent transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
+                    className="halftone-btn px-6 py-3 bg-primary border border-primary-hover text-on-primary text-sm font-semibold tracking-wide hover:bg-primary-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
                   >
                     <Play className="w-4 h-4" aria-hidden="true" />
                     {starting ? 'Seeding Board…' : 'Start Match'}

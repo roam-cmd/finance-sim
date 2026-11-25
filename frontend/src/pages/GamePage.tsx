@@ -7,6 +7,7 @@ import { BalanceSheetHud } from '../components/game/BalanceSheetHud';
 import { ExplanationPanelModal } from '../components/game/ExplanationPanelModal';
 import { GameBoard } from '../components/game/GameBoard';
 import { MatchSummaryModal } from '../components/game/MatchSummaryModal';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
 import { useAuth } from '../context/useAuth';
 import type {
@@ -284,7 +285,7 @@ export function GamePage() {
           <button
             type="button"
             onClick={() => navigate('/lobby')}
-            className="px-4 py-2 bg-emerald-deep text-cream text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            className="px-4 py-2 bg-primary text-on-primary text-xs font-semibold uppercase tracking-wider cursor-pointer"
           >
             Return to Player Hub
           </button>
@@ -338,12 +339,14 @@ export function GamePage() {
               <button
                 type="button"
                 onClick={() => setShowSummaryModal(true)}
-                className="px-3 py-1.5 bg-brass text-canvas text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 bg-primary text-on-primary text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
               >
                 <Award className="w-3.5 h-3.5" aria-hidden="true" />
                 Final Summary
               </button>
             )}
+
+            <ThemeToggle />
 
             <button
               type="button"

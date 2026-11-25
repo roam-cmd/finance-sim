@@ -28,7 +28,7 @@ export function MatchSummaryModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="match-summary-title"
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 overflow-y-auto"
     >
       <div className="w-full max-w-2xl halftone-surface border-2 halftone-border border-brass shadow-2xl p-6 sm:p-8 my-auto text-cream">
         <div className="text-center border-b halftone-border border-cream/20 pb-5 mb-6">
@@ -134,7 +134,7 @@ export function MatchSummaryModal({
           <button
             type="button"
             onClick={onReturnToLobby}
-            className="px-5 py-2.5 bg-emerald-deep text-cream text-xs font-semibold uppercase tracking-wider hover:bg-emerald-accent transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             Return to Player Hub

@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { DistrictMonumentIcon } from '../components/game/DistrictMonumentIcon';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
 import {
   HalftoneCityGridCanvas,
@@ -53,6 +54,8 @@ export function HomePage() {
           </Link>
 
           <div className="flex items-center gap-3">
+            <ThemeToggle />
+
             <button
               type="button"
               onClick={() => setShowTutorial(true)}
@@ -64,7 +67,7 @@ export function HomePage() {
 
             <Link
               to={user ? '/lobby' : '/login'}
-              className="halftone-btn px-4 py-2 bg-emerald-deep border border-emerald-accent/60 text-cream text-xs font-semibold uppercase tracking-wider hover:bg-emerald-accent transition-colors flex items-center gap-1.5"
+              className="halftone-btn px-4 py-2 bg-primary border border-primary-hover text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors flex items-center gap-1.5"
             >
               {user ? 'Enter Player Hub' : 'Sign In / Play'}
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -95,7 +98,7 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   to={user ? '/lobby' : '/login'}
-                  className="halftone-btn px-6 py-3 bg-emerald-deep border border-emerald-accent/60 text-cream text-sm font-semibold tracking-wide hover:bg-emerald-accent transition-colors inline-flex items-center gap-2"
+                  className="halftone-btn px-6 py-3 bg-primary border border-primary-hover text-on-primary text-sm font-semibold tracking-wide hover:bg-primary-hover transition-colors inline-flex items-center gap-2"
                 >
                   {user ? 'Open Player Hub' : 'Play Assay Coin'}
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />

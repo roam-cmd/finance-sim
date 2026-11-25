@@ -1,5 +1,8 @@
 const LAST_GAME_KEY = 'finance_sim_last_game_id';
 const TUTORIAL_SEEN_KEY = 'assay_coin_seen_tutorial';
+const THEME_KEY = 'assay_coin_theme';
+
+export type ThemeMode = 'dark' | 'light';
 
 export function getLastGameId(): number | null {
   try {
@@ -39,6 +42,23 @@ export function getHasSeenTutorial(): boolean {
 export function setHasSeenTutorial(): void {
   try {
     window.localStorage.setItem(TUTORIAL_SEEN_KEY, 'true');
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
+}
+
+export function getStoredTheme(): ThemeMode {
+  try {
+    const raw = window.localStorage.getItem(THEME_KEY);
+    return raw === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+export function setStoredTheme(theme: ThemeMode): void {
+  try {
+    window.localStorage.setItem(THEME_KEY, theme);
   } catch {
     // Ignore storage errors in restricted browsing contexts
   }

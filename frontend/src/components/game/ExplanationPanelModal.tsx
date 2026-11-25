@@ -38,13 +38,13 @@ export function ExplanationPanelModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="explanation-modal-title"
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 overflow-y-auto"
     >
       <div className="w-full max-w-xl halftone-surface border-2 halftone-border border-brass/80 shadow-2xl p-6 sm:p-8 my-auto text-cream">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b halftone-border border-cream/20 pb-3 mb-4">
           <div className="flex items-center gap-2">
             <span
-              className="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-canvas"
+              className="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-on-primary"
               style={{ backgroundColor: districtMeta.badgeColor }}
             >
               {districtMeta.name} District
@@ -151,7 +151,7 @@ export function ExplanationPanelModal({
             type="button"
             disabled={isAdvancing}
             onClick={onEndTurn}
-            className="px-5 py-2.5 bg-emerald-deep text-cream text-xs font-semibold uppercase tracking-wider hover:bg-emerald-accent transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
           >
             <Forward className="w-4 h-4" aria-hidden="true" />
             {isAdvancing ? 'Settling Turn…' : 'End Turn'}

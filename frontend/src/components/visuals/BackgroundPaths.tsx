@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
+import { useTheme } from '../../context/useTheme';
 
 export function BackgroundPaths() {
+  const { theme } = useTheme();
+
   const paths = useMemo(
     () =>
       Array.from({ length: 24 }, (_, i) => {
@@ -13,13 +16,21 @@ export function BackgroundPaths() {
           760 - i * 6
         } ${820 - i * 4}`;
 
-        const isBrass = i % 7 === 0;
-        const isEmerald = i % 5 === 0 && !isBrass;
-        const stroke = isBrass
-          ? 'rgba(212, 168, 67, 0.22)'
-          : isEmerald
-            ? 'rgba(64, 145, 108, 0.24)'
-            : 'rgba(242, 239, 233, 0.08)';
+        const isHighlight = i % 7 === 0;
+        const isSecondary = i % 5 === 0 && !isHighlight;
+
+        const stroke =
+          theme === 'light'
+            ? isHighlight
+              ? 'rgba(51, 104, 160, 0.24)'
+              : isSecondary
+                ? 'rgba(102, 163, 191, 0.32)'
+                : 'rgba(200, 223, 219, 0.65)'
+            : isHighlight
+              ? 'rgba(244, 216, 138, 0.24)'
+              : isSecondary
+                ? 'rgba(34, 57, 111, 0.48)'
+                : 'rgba(252, 241, 208, 0.11)';
 
         return {
           id: i,
@@ -29,7 +40,7 @@ export function BackgroundPaths() {
           duration: 18 + (i % 6) * 3,
         };
       }),
-    [],
+    [theme],
   );
 
   return (

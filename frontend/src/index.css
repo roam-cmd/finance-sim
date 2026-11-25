@@ -1,22 +1,66 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #0B0D0C;
-  --color-surface: #141716;
-  --color-surface-raised: #1C211F;
-  --color-cream: #F2EFE9;
-  --color-muted: #A3A098;
-  --color-emerald-accent: #40916C;
-  --color-emerald-deep: #2D6A4F;
-  --color-emerald-dark: #1B4332;
-  --color-brass: #D4A843;
-  --color-brass-light: #E6C36A;
-  --color-crimson: #E05A5E;
+  --color-canvas: #010736;
+  --color-surface: #0D1C42;
+  --color-surface-raised: #22396F;
+  --color-cream: #FCF1D0;
+  --color-muted: #9EB2DA;
+  --color-primary: #22396F;
+  --color-primary-hover: #2E4B8E;
+  --color-on-primary: #FCF1D0;
+  --color-emerald-accent: #4CD6A0;
+  --color-emerald-deep: #1E6E55;
+  --color-emerald-dark: #144A39;
+  --color-brass: #F4D88A;
+  --color-brass-light: #FCF1D0;
+  --color-crimson: #F26B70;
 
   --font-dots: "Doto", "JetBrains Mono", ui-monospace, monospace;
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --halftone-dot-canvas: rgba(252, 241, 208, 0.12);
+  --halftone-dot-surface: rgba(252, 241, 208, 0.065);
+  --halftone-dot-surface-grad: rgba(252, 241, 208, 0.03);
+  --halftone-dot-header-a: rgba(244, 216, 138, 0.14);
+  --halftone-dot-header-b: rgba(252, 241, 208, 0.07);
+  --halftone-header-bg: rgba(13, 28, 66, 0.94);
+  --halftone-dot-tile: rgba(252, 241, 208, 0.09);
+  --halftone-dot-btn: rgba(252, 241, 208, 0.08);
+  --halftone-dot-btn-hover: rgba(252, 241, 208, 0.16);
+  --modal-backdrop: rgba(1, 7, 54, 0.8);
+}
+
+:root[data-theme="light"] {
+  --color-canvas: #E5E1D5;
+  --color-surface: #EFECE2;
+  --color-surface-raised: #C8DFDB;
+  --color-cream: #0D223D;
+  --color-muted: #2F4E6D;
+  --color-primary: #3368A0;
+  --color-primary-hover: #244F7E;
+  --color-on-primary: #F2EFE7;
+  --color-emerald-accent: #136B4A;
+  --color-emerald-deep: #185F46;
+  --color-emerald-dark: #104230;
+  --color-brass: #26578B;
+  --color-brass-light: #4F8CAD;
+  --color-crimson: #B42B33;
+
+  --halftone-dot-canvas: rgba(51, 104, 160, 0.18);
+  --halftone-dot-surface: rgba(51, 104, 160, 0.09);
+  --halftone-dot-surface-grad: rgba(102, 163, 191, 0.14);
+  --halftone-dot-header-a: rgba(51, 104, 160, 0.18);
+  --halftone-dot-header-b: rgba(102, 163, 191, 0.16);
+  --halftone-header-bg: rgba(200, 223, 219, 0.92);
+  --halftone-dot-tile: rgba(16, 38, 66, 0.13);
+  --halftone-dot-btn: rgba(51, 104, 160, 0.11);
+  --halftone-dot-btn-hover: rgba(51, 104, 160, 0.2);
+  --modal-backdrop: rgba(1, 7, 54, 0.62);
 }
 
 @layer base {
@@ -51,7 +95,7 @@
 .bg-halftone-grain {
   background-color: var(--color-canvas);
   background-image: radial-gradient(
-    rgba(242, 239, 233, 0.11) 1.2px,
+    var(--halftone-dot-canvas) 1.2px,
     transparent 1.2px
   );
   background-size: 10px 10px;
@@ -60,16 +104,16 @@
 .halftone-surface {
   background-color: var(--color-surface);
   background-image:
-    radial-gradient(rgba(242, 239, 233, 0.055) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(242, 239, 233, 0.025) 0%, transparent 45%);
+    radial-gradient(var(--halftone-dot-surface) 1px, transparent 1px),
+    linear-gradient(180deg, var(--halftone-dot-surface-grad) 0%, transparent 45%);
   background-size: 8px 8px, 100% 100%;
 }
 
 .halftone-header {
-  background-color: rgba(20, 23, 22, 0.94);
+  background-color: var(--halftone-header-bg);
   background-image:
-    radial-gradient(rgba(212, 168, 67, 0.11) 1px, transparent 1px),
-    radial-gradient(rgba(242, 239, 233, 0.06) 1px, transparent 1px);
+    radial-gradient(var(--halftone-dot-header-a) 1px, transparent 1px),
+    radial-gradient(var(--halftone-dot-header-b) 1px, transparent 1px);
   background-size: 12px 12px, 6px 6px;
   background-position: 0 0, 3px 3px;
 }
@@ -80,8 +124,8 @@
 
 .halftone-tile-wash {
   background-image: radial-gradient(
-    rgba(242, 239, 233, 0.085) 0.9px,
-    transparent 0.9px
+    var(--halftone-dot-tile) 0.95px,
+    transparent 0.95px
   );
   background-size: 6px 6px;
 }
@@ -89,7 +133,7 @@
 .halftone-btn {
   position: relative;
   background-image: radial-gradient(
-    rgba(242, 239, 233, 0.07) 1px,
+    var(--halftone-dot-btn) 1px,
     transparent 1px
   );
   background-size: 6px 6px;
@@ -97,10 +141,71 @@
 
 .halftone-btn:hover:not(:disabled) {
   background-image: radial-gradient(
-    rgba(242, 239, 233, 0.14) 1.1px,
+    var(--halftone-dot-btn-hover) 1.1px,
     transparent 1.1px
   );
   background-size: 6px 6px;
+}
+
+.modal-backdrop {
+  background-color: var(--modal-backdrop);
+}
+
+/* Dual-Palette District Sector Washes */
+.district-wash-university {
+  background-color: #0b1942;
+}
+.district-wash-residential {
+  background-color: #131f47;
+}
+.district-wash-bank {
+  background-color: #091e3e;
+}
+.district-wash-market {
+  background-color: #17234a;
+}
+.district-wash-city-center {
+  background-color: #112250;
+}
+.district-wash-office {
+  background-color: #0e244b;
+}
+.district-wash-slums {
+  background-color: #1e163b;
+}
+.district-wash-hospital {
+  background-color: #0b2444;
+}
+.district-wash-investment {
+  background-color: #0c2148;
+}
+
+:root[data-theme="light"] .district-wash-university {
+  background-color: #cbd8e6;
+}
+:root[data-theme="light"] .district-wash-residential {
+  background-color: #dfd8c6;
+}
+:root[data-theme="light"] .district-wash-bank {
+  background-color: #bad8d2;
+}
+:root[data-theme="light"] .district-wash-market {
+  background-color: #e2d7be;
+}
+:root[data-theme="light"] .district-wash-city-center {
+  background-color: #c3d7e5;
+}
+:root[data-theme="light"] .district-wash-office {
+  background-color: #bcd4e2;
+}
+:root[data-theme="light"] .district-wash-slums {
+  background-color: #dec7c6;
+}
+:root[data-theme="light"] .district-wash-hospital {
+  background-color: #b7d6cf;
+}
+:root[data-theme="light"] .district-wash-investment {
+  background-color: #bfd7dc;
 }
 
 /* 3D Flip Card Utilities */
@@ -155,13 +260,13 @@
 @keyframes tutorialPhaseCycle {
   0%,
   28% {
-    border-color: rgba(64, 145, 108, 0.85);
-    background-color: rgba(45, 106, 79, 0.25);
+    border-color: var(--color-emerald-accent);
+    background-color: rgba(102, 163, 191, 0.22);
   }
   33%,
   100% {
-    border-color: rgba(242, 239, 233, 0.15);
-    background-color: rgba(11, 13, 12, 0.65);
+    border-color: rgba(158, 178, 218, 0.25);
+    background-color: transparent;
   }
 }
 

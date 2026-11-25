@@ -266,7 +266,7 @@ export function TutorialModal({ onClose }: TutorialModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="tutorial-modal-title"
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 overflow-y-auto"
     >
       <div className="w-full max-w-lg halftone-surface border-2 halftone-border border-brass/75 shadow-2xl p-6 sm:p-7 my-auto text-cream">
         <div className="flex items-start justify-between gap-4 border-b halftone-border border-cream/20 pb-3 mb-4">
@@ -335,7 +335,7 @@ export function TutorialModal({ onClose }: TutorialModalProps) {
               <button
                 type="button"
                 onClick={finishAndClose}
-                className="halftone-btn px-4 py-2 bg-emerald-deep border border-emerald-accent/60 text-cream text-xs font-semibold uppercase tracking-wider hover:bg-emerald-accent transition-colors cursor-pointer"
+                className="halftone-btn px-4 py-2 bg-primary border border-primary-hover text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors cursor-pointer"
               >
                 Got It — Let&apos;s Play
               </button>
@@ -343,7 +343,7 @@ export function TutorialModal({ onClose }: TutorialModalProps) {
               <button
                 type="button"
                 onClick={() => setStep((s) => s + 1)}
-                className="halftone-btn px-4 py-2 bg-brass text-canvas text-xs font-semibold uppercase tracking-wider hover:bg-brass-light transition-colors flex items-center gap-1 cursor-pointer"
+                className="halftone-btn px-4 py-2 bg-primary border border-primary-hover text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors flex items-center gap-1 cursor-pointer"
               >
                 Next
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />

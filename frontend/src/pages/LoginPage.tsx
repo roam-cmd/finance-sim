@@ -10,6 +10,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { ApiError } from '../api/client';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { BackgroundPaths } from '../components/visuals/BackgroundPaths';
 import { useAuth } from '../context/useAuth';
 
@@ -118,7 +119,7 @@ export function LoginPage() {
       <BackgroundPaths />
 
       <div className="relative z-10 w-full max-w-md">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted hover:text-brass transition-colors"
@@ -126,9 +127,12 @@ export function LoginPage() {
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             Home
           </Link>
-          <span className="font-dots text-[11px] text-muted">
-            ASSAY COIN · AUTH
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="font-dots text-[11px] text-muted">
+              ASSAY COIN · AUTH
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
 
         {/* Masthead */}
@@ -242,7 +246,7 @@ export function LoginPage() {
                     type="submit"
                     tabIndex={isFlipped ? -1 : 0}
                     disabled={submitting}
-                    className="halftone-btn w-full mt-2 bg-emerald-deep border border-emerald-accent/60 text-cream py-2.5 px-4 text-sm font-semibold tracking-wide hover:bg-emerald-accent transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                    className="halftone-btn w-full mt-2 bg-primary border border-primary-hover text-on-primary py-2.5 px-4 text-sm font-semibold tracking-wide hover:bg-primary-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {submitting ? 'Signing In…' : 'Enter Player Hub'}
                   </button>
@@ -402,7 +406,7 @@ export function LoginPage() {
                     type="submit"
                     tabIndex={isFlipped ? 0 : -1}
                     disabled={submitting}
-                    className="halftone-btn w-full mt-1 bg-brass text-canvas py-2.5 px-4 text-sm font-semibold tracking-wide hover:bg-brass-light transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                    className="halftone-btn w-full mt-1 bg-primary border border-primary-hover text-on-primary py-2.5 px-4 text-sm font-semibold tracking-wide hover:bg-primary-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {submitting ? 'Registering…' : 'Register & Enter Hub'}
                   </button>
