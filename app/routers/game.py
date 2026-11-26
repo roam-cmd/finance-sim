@@ -29,7 +29,7 @@ def create_game_with_bots(
 @router.get(
     "/{game_id}", response_model=GameSessionResponse, status_code=status.HTTP_200_OK
 )
-@limiter.limit("10/minute")
+@limiter.limit("60/minute")
 def get_game_session_with_id(
     request: Request,
     game_id: int,
@@ -44,7 +44,7 @@ def get_game_session_with_id(
     response_model=PlayerActionResponse,
     status_code=status.HTTP_200_OK,
 )
-@limiter.limit("5/minute")
+@limiter.limit("60/minute")
 def execute_player_action(
     request: Request,
     game_id: int,
@@ -57,7 +57,7 @@ def execute_player_action(
 @router.post(
     "/{game_id}/advance", response_model=GameSessionResponse, status_code=status.HTTP_200_OK
 )
-@limiter.limit("5/minute")
+@limiter.limit("60/minute")
 def advance_game(
     request: Request,
     game_id: int,
@@ -65,3 +65,15 @@ def advance_game(
     session: Session = Depends(get_session)
 ):
     return game_services.advance_game(session, game_id, current_user)
+
+
+@router.post("/{game_id}/quit", response_model=GameSessionResponse, status_code=status.HTTP_200_OK)
+@limiter.limit("5/minute")
+def quit_game(
+    request: Request,
+    game_id: int,
+    session: Session = Depends(get_session),
+    current_user: AccountTable = Depends(get_current_user)
+):
+    return game_services.quit_game(session, game_id, current_user)
+

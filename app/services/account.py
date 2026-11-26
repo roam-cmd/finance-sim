@@ -4,7 +4,7 @@ from app.models.wallet import WalletTable
 from app.core.exception import AppError
 from app.models.account import AccountTable
 from sqlmodel import Session, select
-from app.schemas.account import AccountCreate, AccountUpdate, OwnedPersonasResponse
+from app.schemas.account import AccountCreate, AccountUpdate, OwnedPersonasResponse, AccountResponse
 from app.core.security import hash_password
 
 
@@ -113,3 +113,12 @@ def get_owned_personas(session: Session, account_id: int, current_user: AccountT
     return OwnedPersonasResponse(
         personas=unlocked_personas
     )
+
+def change_seen_tutorial_status(session: Session, current_user: AccountTable):
+    current_user.has_seen_tutorial = True
+
+    session.add(current_user)
+    session.commit()
+    session.refresh(current_user)
+
+    return current_user

@@ -48,7 +48,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [87. Nginx Reverse Proxy Configuration (proxy_pass), Client IP Preservation (X-Real-IP, X-Forwarded-For, X-Forwarded-Proto), and Zero-Downtime Hot Reloading](#87-nginx-reverse-proxy-configuration-proxypass-client-ip-preservation-x-real-ip-x-forwarded-for-x-forwarded-proto-and-zero-downtime-hot-reloading)
   - [110. Full-Stack Static Site Architecture & Web Delivery: Domain Registrars (Namecheap), Authoritative DNS Delegation, Cloudflare Pages CI/CD, Global Anycast CDN, and Edge SSL/TLS Termination](#110-full-stack-static-site-architecture--web-delivery-domain-registrars-namecheap-authoritative-dns-delegation-cloudflare-pages-cicd-global-anycast-cdn-and-edge-ssltls-termination)
   - [118. HTTP Cookies (RFC 6265): Stateless HTTP Memory, `Set-Cookie` / `Cookie` Header Lifecycle, Attributes (`HttpOnly`, `Secure`, `SameSite`, `Max-Age`, `Path`), and Cookies vs. `localStorage`](#118-http-cookies-rfc-6265-stateless-http-memory-set-cookie--cookie-header-lifecycle-attributes-httponly-secure-samesite-max-age-path-and-cookies-vs-localstorage)
-- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115)
+- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115, #119)
   - [21. Schema vs. Model Separation](#21-schema-vs.-model-separation)
   - [22. FastAPI Architecture Deep-Dive (The N-Tier Pattern)](#22-fastapi-architecture-deep-dive-the-n-tier-pattern)
   - [23. SQLModel Database Initialization: `create_engine` and `metadata.create_all`](#23-sqlmodel-database-initialization-create_engine-and-metadata.create_all)
@@ -77,6 +77,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [113. Hermetic API Testing Patterns: Disabling Rate Limiters in Pytest Fixtures (`limiter.enabled = False`) and Dynamic State-Snapshot Assertions](#113-hermetic-api-testing-patterns-disabling-rate-limiters-in-pytest-fixtures-limiterenabled--false-and-dynamic-state-snapshot-assertions)
   - [114. SQLModel Multi-Condition `.where()` (`AND` Filtering), Column Projection (`select(Model.col)`), and Existence Check vs. Collection Query](#114-sqlmodel-multi-condition-where-and-filtering-column-projection-selectmodelcol-and-existence-check-vs-collection-query)
   - [115. Database Schema Migrations in Python (Alembic) vs. Drizzle ORM (`drizzle-kit`) and Why `SQLModel.metadata.create_all()` Does Not Alter Existing Tables](#115-database-schema-migrations-in-python-alembic-vs-drizzle-orm-drizzle-kit-and-why-sqlmodelmetadatacreate_all-does-not-alter-existing-tables)
+  - [119. Pydantic v2 Custom Field Validation (`@field_validator`, `@classmethod`, `cls`, `v`, and HTTP 422 Auto-Handling)](#119-pydantic-v2-custom-field-validation-field_validator-classmethod-cls-v-and-http-422-auto-handling)
 - **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91, #116)
   - [39. Docker Base Images](#39-docker-base-images)
   - [40. Attack Surface (Minimal Images vs Full Images)](#40-attack-surface-minimal-images-vs-full-images)
@@ -3661,6 +3662,38 @@ In the PERN stack with Drizzle ORM, schema changes are generated and applied wit
 - It never diffs columns or generates `ALTER TABLE` statements on existing tables. When adding a new column (such as `has_moved` on `gamesession` or `income_bonus` on `player`) to an already-created database:
   - **Quick Dev Approach:** Run an explicit `ALTER TABLE` inside PostgreSQL (`psql`) or recreate the local Docker dev volume.
   - **Production Approach:** Install Alembic (`uv add alembic`), initialize (`alembic init alembic`), point `alembic/env.py` to `import app.models` and `target_metadata = SQLModel.metadata`, and run `alembic upgrade head` in deployment pipelines so every schema change is version-controlled, repeatable, and reversible.
+
+---
+
+### 119. Pydantic v2 Custom Field Validation (`@field_validator`, `@classmethod`, `cls`, `v`, and HTTP 422 Auto-Handling)
+
+**Date:** 2026-11-26
+
+```python
+@field_validator("password")
+@classmethod
+def validate_password(cls, v: str):
+```
+
+**Line-by-Line Breakdown:**
+
+1. **`@field_validator("password")`**
+   - Registers this function with Pydantic v2 to run automatically whenever the schema (e.g., `AccountCreate`) receives a `"password"` field.
+   - By default (`mode="after"`), it runs **after** Pydantic verifies that `"password"` is a valid `str`.
+   - If you `raise ValueError("...")` inside the validator, Pydantic catches it and FastAPI automatically responds with **HTTP `422 Unprocessable Entity`** containing your validation error message.
+   - If the value passes all checks, you **must `return v`** so Pydantic stores the validated value on the model instance.
+
+2. **`@classmethod`**
+   - Binds the method to the **class** (`AccountCreate`) rather than an **instance** (`self`).
+   - **Why it is required:** Field validation runs *before* the model object finishes being constructed, so `self` does not exist yet.
+   - **Decorator ordering matters:** `@field_validator(...)` must be placed **above** `@classmethod` so Pydantic's decorator wraps the classmethod properly.
+
+3. **`def validate_password(cls, v: str):`**
+   - `cls`: The schema class itself (e.g., `AccountCreate`), passed automatically by Python because of `@classmethod`.
+   - `v: str`: The incoming value of the `"password"` field from the request JSON payload.
+
+**Mental Model (PERN / Express Equivalent):**
+- Directly analogous to a Zod `.refine()` or an `express-validator` custom rule attached to the `password` field of a DTO—except it lives directly inside the Pydantic schema class and automatically produces a structured HTTP `422` response whenever `ValueError` is raised.
 
 ---
 

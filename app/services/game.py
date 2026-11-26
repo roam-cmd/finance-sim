@@ -210,9 +210,9 @@ def execute_player_action(
     x_delta = abs(action_in.target_x - active_player.x)
     y_delta = abs(action_in.target_y - active_player.y)
 
-    if (y_delta > 2 or x_delta > 2) or (y_delta == 0 and x_delta == 0):
+    if max(x_delta, y_delta) != 1:
         raise AppError(
-            "Invalid movement: must move between 1 and 2 squares", status_code=400
+            "Invalid movement: must move one step", status_code=400
         )
 
     if action_in.target_x % 3 == 1 and action_in.target_y % 3 == 1:
@@ -339,8 +339,8 @@ def get_persona_income(persona: PersonaTypes):
 def run_bot_helper(bot: Player, board: list[Tile]):
     valid_moves = []
 
-    for dx in range(-2, 3):
-        for dy in range(-2, 3):
+    for dx in range(-1, 2):
+        for dy in range(-1, 2):
             # Skip standing still
             if dx == 0 and dy == 0:
                 continue
@@ -394,3 +394,32 @@ def check_win_conditions(game: GameSession, players: list[Player]):
         game.winner_id = winner.id
 
     return game
+
+
+def quit_game(session: Session, game_id: int, current_user: AccountTable):
+    game = session.exec(select(GameSession).where(GameSession.id == game_id)).first()
+
+    if not game:
+        raise AppError("Game does not exist", status_code=404)
+
+    if game.status != GameStatus.ACTIVE:
+        raise AppError("Game already finished", status_code=409)
+
+    board = generate_board(game_id)
+
+    players = session.exec(select(Player).where(Player.game_id == game_id).order_by(Player.id)).all()
+
+    if not any(p.account_id == current_user.id for p in players):
+        raise AppError("You are not part of this game", status_code=403)
+
+    game.status = GameStatus.ABANDONED
+
+    session.add(game)
+    session.commit()
+    session.refresh(game)
+
+    return GameSessionResponse(
+        board=board,
+        players=players,
+        **game.model_dump()
+    )

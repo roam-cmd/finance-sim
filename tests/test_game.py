@@ -52,25 +52,24 @@ def test_player_action_movement_and_guards():
     ## All Possible Payloads
     payload_too_far = {"target_x": 5, "target_y": 5}
     payload_unsteppable = {"target_x": 1, "target_y": 1}
-    payload_valid_two_step = {"target_x": 2, "target_y": 0}
     payload_valid_one_step = {"target_x": 1, "target_y": 0}
     
     # Act
     response_too_far = client.post(f"/games/{response.json()["id"]}/actions", json=payload_too_far, headers=headers)
     response_unsteppable = client.post(f"/games/{response.json()["id"]}/actions", json=payload_unsteppable, headers=headers)
-    response_valid_two_step = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_two_step, headers=headers)
-    response_second_move = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_one_step, headers=headers)
+    response_valid_one_move = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_one_step, headers=headers)
+    response_second_move_immediately = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_one_step, headers=headers)
 
     # Assert
     assert response_too_far.status_code == 400
     assert response_unsteppable.status_code == 400
-    assert response_valid_two_step.status_code == 200
-    assert response_second_move.status_code == 409
+    assert response_valid_one_move.status_code == 200
+    assert response_second_move_immediately.status_code == 409
 
-    assert response_valid_two_step.json()["player"]["x"] == 2
-    assert response_valid_two_step.json()["player"]["y"] == 0
+    assert response_valid_one_move.json()["player"]["x"] == 1
+    assert response_valid_one_move.json()["player"]["y"] == 0
 
-    assert response_valid_two_step.json()["district"] == "university"
+    assert response_valid_one_move.json()["district"] == "university"
 
 
 def test_advance_game_turn_and_financials():
@@ -85,7 +84,7 @@ def test_advance_game_turn_and_financials():
     response = client.post("/games", json=payload, headers=headers)
 
     ## After a valid move
-    payload_valid_two_step = {"target_x": 2, "target_y": 0}
+    payload_valid_two_step = {"target_x": 1, "target_y": 0}
     response_valid_two_step = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_two_step, headers=headers)
 
     # Act
@@ -125,11 +124,11 @@ def test_outsider_cannot_act_or_advance():
     response = client.post("/games", json=payload, headers=headers)
 
     ## After a valid move by valid player
-    payload_valid_two_step = {"target_x": 2, "target_y": 0}
-    response_valid_two_step = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_two_step, headers=headers)
+    payload_valid_one_step = {"target_x": 1, "target_y": 0}
+    response_valid_one_step = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_one_step, headers=headers)
 
     # Act
-    response_action = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_two_step, headers=headers_outsider)
+    response_action = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_one_step, headers=headers_outsider)
     response_advance = client.post(f"/games/{response.json()["id"]}/advance", json={}, headers=headers_outsider)
 
     # Assert
