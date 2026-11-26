@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronDown,
   HelpCircle,
-  Landmark,
   Lock,
   LogOut,
   Play,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ApiError } from '../api/client';
 import { authApi, gameApi } from '../api/endpoints';
+import { NineWardsLogo } from '../components/NineWardsLogo';
 import { PersonaPawnSvg } from '../components/PersonaPawnSvg';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
@@ -161,13 +161,13 @@ export function LobbyPage() {
             to="/"
             className="flex items-center gap-2.5 text-cream hover:text-brass transition-colors"
           >
-            <Landmark className="w-5 h-5 text-brass" aria-hidden="true" />
+            <NineWardsLogo className="w-7 h-7 shrink-0" />
             <div>
               <p className="font-dots text-[10px] font-bold uppercase tracking-[0.2em] text-brass">
                 Player Hub · 9×9 Urban Ledger
               </p>
               <h1 className="text-xl sm:text-2xl font-bold text-cream">
-                Assay Coin
+                Nine Wards
               </h1>
             </div>
           </Link>
@@ -676,7 +676,7 @@ export function LobbyPage() {
                   id="store-heading"
                   className="text-2xl font-semibold text-cream mt-1"
                 >
-                  Assay Exchange Store
+                  Nine Wards Exchange
                 </h2>
                 <p className="text-xs sm:text-sm text-muted mt-1 max-w-xl">
                   Spend match winnings from your persistent Wallet to unlock new

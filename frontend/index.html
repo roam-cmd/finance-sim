@@ -3,11 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Assay Coin — Financial Strategy Board Game</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Nine Wards — Financial Strategy Board Game</title>
     <script>
       (function () {
         try {
-          var theme = localStorage.getItem('assay_coin_theme') === 'light' ? 'light' : 'dark';
+          var stored =
+            localStorage.getItem('nine_wards_theme') ||
+            localStorage.getItem('assay_coin_theme');
+          var theme = stored === 'light' ? 'light' : 'dark';
           var root = document.documentElement;
           root.dataset.theme = theme;
           root.style.colorScheme = theme;

@@ -25,7 +25,7 @@ const TUTORIAL_STEPS = [
     eyebrow: 'Step 1 of 4 · The 9×9 City',
     title: 'Nine Financial Districts',
     icon: Landmark,
-    body: 'Assay Coin takes place across a 9×9 city divided into nine 3×3 districts—from University and Bank to Market, Slums, and Investment.',
+    body: 'Nine Wards takes place across a 9×9 city divided into nine 3×3 districts—from University and Bank to Market, Slums, and Investment.',
     bullets: [
       'The center tile of each 3×3 sector is an unsteppable District Monument. Hover or focus it to preview that district’s financial theme.',
       'Perimeter tiles marked with a sealed envelope hold random district events—positive opportunities, costly hazards, or trade-offs.',

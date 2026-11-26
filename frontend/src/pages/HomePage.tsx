@@ -5,16 +5,13 @@ import {
   BookOpen,
   Compass,
   HelpCircle,
-  Landmark,
   ShieldCheck,
 } from 'lucide-react';
 import { DistrictMonumentIcon } from '../components/game/DistrictMonumentIcon';
+import { NineWardsLogo } from '../components/NineWardsLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
-import {
-  HalftoneCityGridCanvas,
-  type CityGridHoverInfo,
-} from '../components/visuals/HalftoneCityGridCanvas';
+import { HalftoneLogo3DCanvas } from '../components/visuals/HalftoneLogo3DCanvas';
 import { DISTRICT_METADATA } from '../constants/gameData';
 import { useAuth } from '../context/useAuth';
 import type { DistrictType } from '../types/game';
@@ -34,9 +31,6 @@ const DISTRICT_ORDER: DistrictType[] = [
 export function HomePage() {
   const { user } = useAuth();
   const [showTutorial, setShowTutorial] = useState(false);
-  const [hoveredTile, setHoveredTile] = useState<CityGridHoverInfo | null>(
-    null,
-  );
 
   return (
     <div className="min-h-screen bg-canvas bg-halftone-grain text-cream flex flex-col">
@@ -47,9 +41,9 @@ export function HomePage() {
             to="/"
             className="flex items-center gap-2.5 text-cream hover:text-brass transition-colors"
           >
-            <Landmark className="w-5 h-5 text-brass" aria-hidden="true" />
+            <NineWardsLogo className="w-7 h-7 shrink-0" />
             <span className="font-dots text-xl font-bold tracking-tight">
-              Assay Coin
+              Nine Wards
             </span>
           </Link>
 
@@ -77,7 +71,7 @@ export function HomePage() {
       </header>
 
       <main className="flex-1">
-        {/* Interactive Halftone 9x9 City Grid Hero */}
+        {/* Spinning 3D Printed-Dot Nine Wards Emblem Hero */}
         <section className="border-b-2 halftone-border border-cream/20 overflow-hidden">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-6">
@@ -85,10 +79,10 @@ export function HomePage() {
                 Printed in Dots · Urban Economics Board Game
               </p>
               <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-cream leading-[1.1]">
-                Master Personal Finance on a Living 9×9 City Grid.
+                Master Personal Finance Across Nine Living Wards.
               </h1>
               <p className="text-sm sm:text-base leading-relaxed text-muted max-w-xl">
-                <strong className="text-cream">Assay Coin</strong> turns
+                <strong className="text-cream">Nine Wards</strong> turns
                 real-world banking, student debt, compounding interest, and
                 career upskilling into a 20-round turn-based strategy match.
                 Choose a persona, step across nine economic districts without
@@ -100,7 +94,7 @@ export function HomePage() {
                   to={user ? '/lobby' : '/login'}
                   className="halftone-btn px-6 py-3 bg-primary border border-primary-hover text-on-primary text-sm font-semibold tracking-wide hover:bg-primary-hover transition-colors inline-flex items-center gap-2"
                 >
-                  {user ? 'Open Player Hub' : 'Play Assay Coin'}
+                  {user ? 'Open Player Hub' : 'Play Nine Wards'}
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
 
@@ -116,24 +110,16 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="relative h-80 sm:h-96 border-2 halftone-border border-brass/55 halftone-surface overflow-hidden flex flex-col">
-                <div className="flex-1 min-h-0">
-                  <HalftoneCityGridCanvas onHoverTile={setHoveredTile} />
+              <div className="relative h-88 sm:h-[26rem] border-2 halftone-border border-brass/55 halftone-surface overflow-hidden flex flex-col">
+                <div className="relative flex-1 min-h-0">
+                  <HalftoneLogo3DCanvas />
                 </div>
-                <div className="border-t halftone-border border-cream/20 bg-canvas/85 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="shrink-0 border-t halftone-border border-cream/20 bg-canvas/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span className="font-dots uppercase tracking-[0.14em] text-brass">
-                    {hoveredTile
-                      ? `(${hoveredTile.x}, ${hoveredTile.y}) · ${
-                          DISTRICT_METADATA[hoveredTile.district].name
-                        }${
-                          hoveredTile.isMonument
-                            ? ` · ${DISTRICT_METADATA[hoveredTile.district].monumentName}`
-                            : ' · 1-Step Move Preview'
-                        }`
-                      : 'Hover any tile to preview 1-step Chebyshev range'}
+                    Drag to Orbit · Hover Any Pin for Ward
                   </span>
                   <span className="money text-muted">
-                    20 ROUNDS · 9 DISTRICTS
+                    20 ROUNDS · 9 WARDS
                   </span>
                 </div>
               </div>
@@ -199,7 +185,7 @@ export function HomePage() {
                 City Topology
               </p>
               <h2 className="text-2xl font-bold text-cream">
-                The 9 Financial Districts
+                The Nine Financial Wards
               </h2>
             </div>
             <span className="money text-xs text-muted">
@@ -238,7 +224,7 @@ export function HomePage() {
       </main>
 
       <footer className="border-t-2 halftone-border border-cream/20 halftone-surface py-5 px-4 text-center text-[11px] text-muted">
-        Assay Coin · Educational financial simulation — not investment, tax, or
+        Nine Wards · Educational financial simulation — not investment, tax, or
         legal advice.
       </footer>
 

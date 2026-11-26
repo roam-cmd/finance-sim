@@ -44,6 +44,8 @@ This document is an exhaustive, chronological reproduction manual for the **Fina
    - [6.4 Zero-Downtime Hot Reloading & Production Verification](#64-zero-downtime-hot-reloading--production-verification)
    - [6.5 Dynamic DNS Domain Configuration (DuckDNS)](#65-dynamic-dns-domain-configuration-duckdns)
    - [6.6 Automated SSL/TLS Encryption (Certbot & Let's Encrypt)](#66-automated-ssltls-encryption-certbot--lets-encrypt)
+     - [6.6A: Initial Domain Provisioning (`assaycoin.duckdns.org`)](#66a-initial-domain-provisioning-assaycoinduckdnsorg)
+     - [6.6B: Production Domain Migration (`assaycoin.duckdns.org` → `ninewards.duckdns.org`)](#66b-production-domain-migration-assaycoinduckdnsorg--ninewardsduckdnsorg)
    - [6.7 Production Host Maintenance: Log Rotation & Docker Log Capping](#67-production-host-maintenance-log-rotation--docker-log-capping)
    - [6.8 Cold Reboot Survivability Verification](#68-cold-reboot-survivability-verification)
 7. [Appendix: Troubleshooting & Edge-Case Playbook](#appendix-troubleshooting--edge-case-playbook)
@@ -924,6 +926,8 @@ Let's Encrypt and Certbot require a fully qualified domain name (FQDN) to valida
    *Expected response: `HTTP/1.1 200 OK` from FastAPI through Nginx on Port 80.*
 
 ### 6.6 Automated SSL/TLS Encryption (Certbot & Let's Encrypt)
+
+#### 6.6A: Initial Domain Provisioning (`assaycoin.duckdns.org`)
 Once the domain is resolving, we provision an official, trusted TLS/SSL certificate using Certbot to terminate HTTPS on Port 443 with automated HTTP-to-HTTPS redirection.
 
 1. Configure Nginx virtual host with the exact domain name:
@@ -966,6 +970,63 @@ Once the domain is resolving, we provision an official, trusted TLS/SSL certific
    Verify that:
    - The browser displays the secure lock icon.
    - Any access to `http://assaycoin.duckdns.org` automatically redirects (HTTP 301) to `https://assaycoin.duckdns.org`.
+
+#### 6.6B: Production Domain Migration (`assaycoin.duckdns.org` → `ninewards.duckdns.org`)
+When rebranding the project from **Assay Coin** to **Nine Wards**, migrating the DuckDNS domain requires resetting the Nginx virtual host to a clean Port 80 block before issuing the new certificate so no dangling `# managed by Certbot` references to the old `.pem` files remain after cleanup.
+
+1. **Register & Verify New DuckDNS Subdomain:**
+   - On `https://www.duckdns.org`, create the `ninewards` subdomain pointing to the EC2 public IPv4 address.
+   - Confirm DNS resolution before invoking Certbot:
+     ```bash
+     curl -I http://ninewards.duckdns.org
+     ```
+
+2. **Reset `/etc/nginx/sites-available/default` to a Clean Port 80 Block (on EC2):**
+   ```bash
+   ssh -i <your-key.pem> ubuntu@<your-ec2-ip>
+   sudo nano /etc/nginx/sites-available/default
+   ```
+   Replace the old Certbot-managed blocks with a clean Port 80 reverse proxy targeting `ninewards.duckdns.org`:
+   ```nginx
+   server {
+       listen 80;
+       listen [::]:80;
+
+       server_name ninewards.duckdns.org;
+
+       location / {
+           proxy_pass http://127.0.0.1:8000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+
+3. **Validate Syntax & Hot-Reload Nginx:**
+   ```bash
+   sudo nginx -t
+   sudo systemctl reload nginx
+   ```
+
+4. **Provision Fresh TLS/SSL Certificate for the New Domain:**
+   ```bash
+   sudo certbot --nginx -d ninewards.duckdns.org
+   ```
+   - Certbot completes the HTTP-01 challenge, stores the new certificate in `/etc/letsencrypt/live/ninewards.duckdns.org/`, and injects fresh Port 443 SSL + HTTP→HTTPS 301 redirect directives into `/etc/nginx/sites-available/default`.
+
+5. **Delete Legacy Certificate & Verify Renewal Timer:**
+   Once `https://ninewards.duckdns.org/docs` loads with a valid TLS padlock, remove the retired certificate so automated renewal timers do not fail on the old subdomain:
+   ```bash
+   sudo certbot delete --cert-name assaycoin.duckdns.org
+   sudo certbot renew --dry-run
+   ```
+   *Expected output:* `Congratulations, all simulated renewals succeeded: /etc/letsencrypt/live/ninewards.duckdns.org/fullchain.pem (success)`.
+
+6. **Update Downstream Config & Secrets:**
+   - Update `EC2_HOST` in GitHub Actions Secrets (if set to the domain name).
+   - Update `VITE_API_URL` for frontend builds and any CORS `allow_origins` in the EC2 backend `.env`.
 
 ### 6.7 Production Host Maintenance: Log Rotation & Docker Log Capping
 To prevent unbounded log files from exhausting the root EBS volume (`ENOSPC: no space left on device`):

@@ -103,7 +103,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [90. CI/CD Pipeline Orchestration: Directed Acyclic Graphs (needs), Production Deployment Guards (if: github.ref), and Automated SSH Dispatch](#90-cicd-pipeline-orchestration-directed-acyclic-graphs-needs-production-deployment-guards-if-githubref-and-automated-ssh-dispatch)
   - [91. Cloud Network Security Groups: Stateful Ingress Filtering, The Dynamic CI/CD Runner Dilemma, and Diagnosing TCP Black-Hole Drops (i/o timeout)](#91-cloud-network-security-groups-stateful-ingress-filtering-the-dynamic-cicd-runner-dilemma-and-diagnosing-tcp-black-hole-drops-io-timeout)
   - [116. Running SQL Against a Containerized PostgreSQL Instance: `docker exec` (`-it` vs. `-i`), `psql` Flags (`-U`, `-d`, `-c`), and Interactive Meta-Commands (`\dt`, `\d`, `\q`)](#116-running-sql-against-a-containerized-postgresql-instance-docker-exec--it-vs--i-psql-flags--u--d--c-and-interactive-meta-commands-dt-d-q)
-- **[Tier 6: Security, Cryptography & Identity Management](#tier-6-security,-cryptography--identity-management)** (Concepts #52 – #57, #61 – #64, #75, #79, #88, #102, #105, #117)
+- **[Tier 6: Security, Cryptography & Identity Management](#tier-6-security,-cryptography--identity-management)** (Concepts #52 – #57, #61 – #64, #75, #79, #88, #102, #105, #117, #118)
   - [52. How Bcrypt Works (Salting, Work Factor, and Verification)](#52-how-bcrypt-works-salting-work-factor-and-verification)
   - [53. Native Bcrypt Implementation vs. Legacy Passlib (The 72-Byte Compatibility Bug)](#53-native-bcrypt-implementation-vs.-legacy-passlib-the-72-byte-compatibility-bug)
   - [54. JWT Authentication Architecture (Stateless Tokens & Password Hashing)](#54-jwt-authentication-architecture-stateless-tokens--password-hashing)
@@ -117,6 +117,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [75. AWS Identity Architecture: Federated Human Identities (Builder ID/SSO) vs. Programmatic IAM Users, Console Passwords, and Access Keys](#75-aws-identity-architecture-federated-human-identities-builder-idsso-vs-programmatic-iam-users-console-passwords-and-access-keys)
   - [79. SSH Daemon Hardening (sshd_config): Live Introspection (sshd -T), Password Authentication Disabling, and Root Login Restrictions](#79-ssh-daemon-hardening-sshd_config-live-introspection-sshd--t-password-authentication-disabling-and-root-login-restrictions)
   - [88. Automated Public Key Infrastructure (PKI): Certbot, Let's Encrypt, The ACME Protocol (HTTP-01 Challenge), and Automated TLS/SSL Lifecycle Management](#88-automated-public-key-infrastructure-pki-certbot-lets-encrypt-the-acme-protocol-http-01-challenge-and-automated-tlsssl-lifecycle-management)
+  - [118. Production Domain Migration on Nginx & Certbot: Clean Port 80 Reset, Preventing Stale `.pem` References, and Legacy Certificate Cleanup (`certbot delete`)](#118-production-domain-migration-on-nginx--certbot-clean-port-80-reset-preventing-stale-pem-references-and-legacy-certificate-cleanup-certbot-delete)
   - [102. FastAPI Route Protection Mechanics: Securing Endpoints via Dependency Injection (Depends(get_current_user)) and the Automatic Swagger UI Security Padlock (🔒) Schema Generation](#102-fastapi-route-protection-mechanics-securing-endpoints-via-dependency-injection-dependsget_current_user-and-the-automatic-swagger-ui-security-padlock--schema-generation)
   - [105. Turn-Based Domain Authorization: Identity Authentication (AuthN) vs. State-Machine Turn Authorization (AuthZ), Turn-Stealing Prevention, and Actor Invariant Checks](#105-turn-based-domain-authorization-identity-authentication-authn-vs-state-machine-turn-authorization-authz-turn-stealing-prevention-and-actor-invariant-checks)
   - [117. `httpOnly` Cookies, XSS Token Theft vs. `localStorage`, and Refresh Token Architecture (`POST /auth/refresh`)](#117-httponly-cookies-xss-token-theft-vs-localstorage-and-refresh-token-architecture-post-authrefresh)
@@ -5072,6 +5073,47 @@ Enables HTTPS and redirects HTTP to HTTPS
 ```
 
 🔄 *Certbot automatically renews the certificate before expiration.*
+
+---
+
+### 118. Production Domain Migration on Nginx & Certbot: Clean Port 80 Reset, Preventing Stale `.pem` References, and Legacy Certificate Cleanup (`certbot delete`)
+
+**Date:** 2026-11-26
+
+#### 1. Why Changing a Domain Isn't Just a One-Line Find-and-Replace
+When you initially ran `sudo certbot --nginx -d assaycoin.duckdns.org`, Certbot rewrote `/etc/nginx/sites-available/default` to split your configuration into **two** `server { ... }` blocks:
+1. A **Port 443 (HTTPS)** block containing `ssl_certificate /etc/letsencrypt/live/assaycoin.duckdns.org/fullchain.pem;` and `ssl_certificate_key .../privkey.pem;`.
+2. A **Port 80 (HTTP)** block containing `if ($host = assaycoin.duckdns.org) { return 301 https://$host$request_uri; }`.
+
+If you only edit `server_name` and later delete the old `assaycoin.duckdns.org` certificate, Nginx still points at the deleted `.pem` file on disk—causing `sudo nginx -t` and reloads to fail immediately.
+
+#### 2. The Safe 5-Step Domain Migration Procedure (`assaycoin.duckdns.org` → `ninewards.duckdns.org`)
+1. **Point DNS First (DuckDNS):** Register the new subdomain (`ninewards.duckdns.org`) pointing to your EC2 public IPv4 and confirm resolution (`curl -I http://ninewards.duckdns.org`) before invoking Certbot, because Let's Encrypt's HTTP-01 challenge must reach your server over Port 80.
+2. **Reset `/etc/nginx/sites-available/default` to a Clean Port 80 Reverse-Proxy Block:** Strip the old `# managed by Certbot` SSL blocks and configure only `listen 80;`, `server_name ninewards.duckdns.org;`, and `proxy_pass http://127.0.0.1:8000;`. This eliminates any stale `assaycoin.duckdns.org` `.pem` references up front.
+3. **Validate & Hot-Reload Nginx:**
+   ```bash
+   sudo nginx -t
+   sudo systemctl reload nginx
+   ```
+   Always confirm `syntax is ok` and `test is successful` before sending `SIGHUP` to reload worker processes.
+4. **Provision the New TLS Certificate:**
+   ```bash
+   sudo certbot --nginx -d ninewards.duckdns.org
+   ```
+   Certbot passes the HTTP-01 challenge, stores the fresh certificate under `/etc/letsencrypt/live/ninewards.duckdns.org/`, and automatically injects clean Port 443 TLS + HTTP→HTTPS 301 redirect directives into Nginx.
+5. **Delete the Retired Certificate & Verify Automated Renewals:**
+   ```bash
+   sudo certbot delete --cert-name assaycoin.duckdns.org
+   sudo certbot renew --dry-run
+   ```
+   - Deleting the old certificate removes `/etc/letsencrypt/renewal/assaycoin.duckdns.org.conf` so the systemd Certbot timer will not fail every 60 days trying to renew a retired domain.
+   - Running `--dry-run` proves that the remaining renewal config (`ninewards.duckdns.org.conf`) succeeds end-to-end without mutating live certificates.
+
+#### 3. Don't Forget Downstream Config Boundaries
+A domain change affects every component that references the public origin:
+- **GitHub Actions Secrets (`EC2_HOST`):** Update if set to the old domain rather than raw IPv4.
+- **Frontend API Target (`VITE_API_URL`):** Point to `https://ninewards.duckdns.org`.
+- **Backend CORS (`allow_origins` in `.env`):** Ensure the new origin is permitted for credentialed requests.
 
 ---
 

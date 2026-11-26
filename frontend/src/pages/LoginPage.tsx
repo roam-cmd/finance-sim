@@ -4,12 +4,12 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
-  Landmark,
   Lock,
   RotateCw,
   UserPlus,
 } from 'lucide-react';
 import { ApiError } from '../api/client';
+import { NineWardsLogo } from '../components/NineWardsLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { BackgroundPaths } from '../components/visuals/BackgroundPaths';
 import { useAuth } from '../context/useAuth';
@@ -129,7 +129,7 @@ export function LoginPage() {
           </Link>
           <div className="flex items-center gap-2.5">
             <span className="font-dots text-[11px] text-muted">
-              ASSAY COIN · AUTH
+              NINE WARDS · AUTH
             </span>
             <ThemeToggle />
           </div>
@@ -138,8 +138,8 @@ export function LoginPage() {
         {/* Masthead */}
         <header className="text-center border-b-2 halftone-border border-brass/55 pb-4 mb-6">
           <div className="font-dots flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-brass mb-1.5">
-            <Landmark className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Assay Coin</span>
+            <NineWardsLogo className="w-5 h-5 shrink-0" />
+            <span>Nine Wards</span>
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-cream">
             {isFlipped ? 'Register Account' : 'Sign In to Play'}
@@ -254,7 +254,7 @@ export function LoginPage() {
               </div>
 
               <div className="pt-4 border-t halftone-border border-cream/20 flex items-center justify-between text-xs">
-                <span className="text-muted">New to Assay Coin?</span>
+                <span className="text-muted">New to Nine Wards?</span>
                 <button
                   type="button"
                   tabIndex={isFlipped ? -1 : 0}

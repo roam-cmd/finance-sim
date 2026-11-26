@@ -235,7 +235,10 @@ This document tracks all the shell commands, their meanings, and the specific us
   - **Use Case:** Used to automate obtaining and installing Let's Encrypt TLS/SSL certificates on EC2.
 - `sudo certbot --nginx -d <domain>`
   - **Meaning:** Prompts Certbot to authenticate domain ownership via the ACME protocol, download an official Let's Encrypt SSL certificate, automatically edit Nginx configs to listen on Port 443 with modern TLS parameters, and configure an automatic HTTP-to-HTTPS 301 redirect.
-  - **Use Case:** Single-command setup for production HTTPS on Nginx (`sudo certbot --nginx -d assaycoin.duckdns.org`).
+  - **Use Case:** Single-command setup for production HTTPS on Nginx (`sudo certbot --nginx -d ninewards.duckdns.org`).
+- `sudo certbot delete --cert-name <domain>`
+  - **Meaning:** Permanently removes an existing certificate, its private key symlinks, and its `/etc/letsencrypt/renewal/<domain>.conf` renewal configuration from Certbot management.
+  - **Use Case:** Used after migrating domains (`sudo certbot delete --cert-name assaycoin.duckdns.org`) so the automated Certbot renewal timer stops attempting to renew the retired domain (always remove Nginx references to the old `.pem` paths first).
 - `sudo certbot renew --dry-run`
   - **Meaning:** Simulates the background certificate renewal process without actually modifying or renewing active certificates on disk.
   - **Use Case:** Used to verify that automated cron/systemd renewal timers will succeed before certificates expire.

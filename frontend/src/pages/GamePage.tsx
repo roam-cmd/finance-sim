@@ -262,7 +262,7 @@ export function GamePage() {
       <main className="min-h-screen bg-canvas bg-halftone-grain text-cream flex items-center justify-center p-6">
         <div className="bg-surface border-2 border-brass/40 px-8 py-6 text-center shadow-lg">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brass mb-2">
-            Match #{id} · Assay Coin
+            Match #{id} · Nine Wards
           </p>
           <p className="font-serif text-lg text-cream">
             Unfolding City Ledger…
@@ -310,7 +310,7 @@ export function GamePage() {
             </button>
             <div>
               <p className="font-dots text-[10px] font-bold uppercase tracking-[0.2em] text-brass">
-                Match #{game.id} · Assay Coin
+                Match #{game.id} · Nine Wards
               </p>
               <h1 className="text-lg sm:text-xl font-bold text-cream">
                 Round{' '}
