@@ -59,21 +59,18 @@ def test_player_action_movement_and_guards():
     response_too_far = client.post(f"/games/{response.json()["id"]}/actions", json=payload_too_far, headers=headers)
     response_unsteppable = client.post(f"/games/{response.json()["id"]}/actions", json=payload_unsteppable, headers=headers)
     response_valid_two_step = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_two_step, headers=headers)
-    response_valid_one_step = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_one_step, headers=headers)
+    response_second_move = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_one_step, headers=headers)
 
     # Assert
     assert response_too_far.status_code == 400
     assert response_unsteppable.status_code == 400
     assert response_valid_two_step.status_code == 200
-    assert response_valid_one_step.status_code == 200
+    assert response_second_move.status_code == 409
 
     assert response_valid_two_step.json()["player"]["x"] == 2
     assert response_valid_two_step.json()["player"]["y"] == 0
-    assert response_valid_one_step.json()["player"]["x"] == 1
-    assert response_valid_one_step.json()["player"]["y"] == 0
 
     assert response_valid_two_step.json()["district"] == "university"
-    assert response_valid_one_step.json()["district"] == "university"
 
 
 def test_advance_game_turn_and_financials():

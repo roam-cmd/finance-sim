@@ -142,9 +142,9 @@ Every session accommodates 2 to 4 players. Each player selects a distinct financ
 | Persona | Starting Cash | Starting Debt | Income per Turn | Special Passive Ability |
 |---|---|---|---|---|
 | **Fresh Graduate** | Low (\$100) | High (\$20,000 student loans) | Small, stable (\$1,500) | **Upskill:** Discounted tuition fees on University tiles; higher salary yield from education. |
-| **Freelancer** | Medium (\$2,500) | None (\$0) | Highly volatile (\$500 – \$4,500) | **Hustle:** Can trigger "Hustle" on Market and Office tiles to roll for double income. |
-| **Family** | High (\$5,000) | Medium (\$150,000 mortgage) | Moderate, stable (\$3,500) | **Child Tax Credit:** Automatic deduction bonuses on City Center tax tiles. |
-| **Debt Survivor** | Low (\$300) | High (\$15,000 bad credit debt) | Modest, stable (\$1,800) | **Street Smart:** Immune to predatory payday loan traps in the Slums district. |
+| **Freelancer** | Medium (\$2,500) | Low (\$5,000) | Highly volatile (\$500 – \$4,500) | **Hustle:** Can trigger "Hustle" on Market and Office tiles to roll for double income. |
+| **Family** | High (\$15,000) | High (\$150,000 mortgage) | Moderate, stable (\$3,500) | **Child Tax Credit:** Automatic deduction bonuses on City Center tax tiles. |
+| **Debt Survivor** | Low (\$50) | High (\$65,000 bad credit debt) | Modest, stable (\$1,800) | **Street Smart:** Immune to predatory payday loan traps in the Slums district. |
 
 ---
 

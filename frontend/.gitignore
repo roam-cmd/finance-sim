@@ -1,0 +1,18 @@
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+dist-ssr
+
+# Local env files
+.env
+.env.local
+*.local
+
+# Logs & editor artifacts
+npm-debug.log*
+.DS_Store
+frontend_log.md
+orchestrator_guide.md
+what_to_change_in_backend.md

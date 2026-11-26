@@ -235,7 +235,10 @@ This document tracks all the shell commands, their meanings, and the specific us
   - **Use Case:** Used to automate obtaining and installing Let's Encrypt TLS/SSL certificates on EC2.
 - `sudo certbot --nginx -d <domain>`
   - **Meaning:** Prompts Certbot to authenticate domain ownership via the ACME protocol, download an official Let's Encrypt SSL certificate, automatically edit Nginx configs to listen on Port 443 with modern TLS parameters, and configure an automatic HTTP-to-HTTPS 301 redirect.
-  - **Use Case:** Single-command setup for production HTTPS on Nginx (`sudo certbot --nginx -d assaycoin.duckdns.org`).
+  - **Use Case:** Single-command setup for production HTTPS on Nginx (`sudo certbot --nginx -d ninewards.duckdns.org`).
+- `sudo certbot delete --cert-name <domain>`
+  - **Meaning:** Permanently removes an existing certificate, its private key symlinks, and its `/etc/letsencrypt/renewal/<domain>.conf` renewal configuration from Certbot management.
+  - **Use Case:** Used after migrating domains (`sudo certbot delete --cert-name assaycoin.duckdns.org`) so the automated Certbot renewal timer stops attempting to renew the retired domain (always remove Nginx references to the old `.pem` paths first).
 - `sudo certbot renew --dry-run`
   - **Meaning:** Simulates the background certificate renewal process without actually modifying or renewing active certificates on disk.
   - **Use Case:** Used to verify that automated cron/systemd renewal timers will succeed before certificates expire.
@@ -274,5 +277,35 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `git add . && git commit -m "..." && git push`
   - **Meaning:** Chains three Git operations sequentially: stages all working tree changes (`git add .`), creates a versioned snapshot commit with an audit log message (`git commit -m "..."`), and pushes commits to the remote repository on GitHub (`git push`).
   - **Use Case:** Primary developer workflow for automated GitOps deployments; pushing to `main` triggers Cloudflare Pages to rebuild and deploy live to edge nodes worldwide in 30–60 seconds.
+
+## 18. Database Migrations (Alembic) & PostgreSQL Container CLI (`psql`)
+- `docker exec -it postgres-dev psql -U postgres -d finance-sim-db`
+  - **Meaning:** Opens an interactive PostgreSQL (`psql`) shell inside the running `postgres-dev` Docker container, connecting as user `postgres` (`-U`) to database `finance-sim-db` (`-d`).
+  - **Use Case:** Entering PostgreSQL interactively to inspect tables (`\dt`, `\d gamesession`) or run SQL statements like `ALTER TABLE` instead of typing SQL into bash.
+- `docker exec -i postgres-dev psql -U postgres -d finance-sim-db -c "ALTER TABLE ...;"`
+  - **Meaning:** Executes a single SQL command (`-c`) directly against the PostgreSQL container from the host shell and exits immediately (omits `-t` so it works cleanly in scripts/one-liners).
+  - **Use Case:** Applying a one-line schema change (e.g., adding `has_moved` to `gamesession`) without entering the interactive `psql` prompt.
+- `docker compose up -d db`
+  - **Meaning:** Starts only the `db` service defined in `docker-compose.yml` in detached background mode (`-d`).
+  - **Use Case:** Booting `postgres-dev` before running `psql`, `uvicorn`, or `pytest` locally without starting the containerized backend.
+- `\dt` *(inside `psql`)*
+  - **Meaning:** Lists all tables in the currently connected PostgreSQL database.
+  - **Use Case:** Quickly verifying that `SQLModel.metadata.create_all()` created the expected tables.
+- `\d <table>` *(inside `psql`, e.g. `\d gamesession`)*
+  - **Meaning:** Describes a table's columns, types, nullability, defaults, and constraints.
+  - **Use Case:** Confirming an `ALTER TABLE` migration added the column with the right type and default value.
+- `\q` *(inside `psql`)*
+  - **Meaning:** Exits the interactive `psql` prompt and returns to the host bash shell.
+  - **Use Case:** Cleanly closing your database CLI session when done.
+- `uv run alembic revision --autogenerate -m "<message>"`
+  - **Meaning:** Compares `SQLModel.metadata` against the live database schema and generates a versioned Python migration script (equivalent to `drizzle-kit generate`).
+  - **Use Case:** Creating repeatable, version-controlled database schema migrations in FastAPI + SQLModel projects.
+- `uv run alembic upgrade head`
+  - **Meaning:** Applies all pending Alembic migrations up to the latest revision (`head`), updating the `alembic_version` tracking table (equivalent to `drizzle-kit migrate`).
+  - **Use Case:** Migrating local or production PostgreSQL schemas safely during development and CI/CD deployments.
+- `uv run alembic downgrade -1`
+  - **Meaning:** Reverts the most recently applied Alembic migration by one step.
+  - **Use Case:** Rolling back a faulty schema change cleanly.
+
 
 

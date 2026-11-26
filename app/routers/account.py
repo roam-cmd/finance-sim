@@ -3,7 +3,7 @@ from app.core.security import get_current_user, get_session
 from fastapi import APIRouter, Depends, status, Request
 from sqlmodel import Session
 from app.models.account import AccountTable
-from app.schemas.account import AccountCreate, AccountResponse, AccountUpdate
+from app.schemas.account import AccountCreate, AccountResponse, AccountUpdate, OwnedPersonasResponse
 from app.core.limiter import limiter
 
 router = APIRouter()
@@ -25,11 +25,21 @@ def create_account(
 
 @router.get("/me", response_model=AccountResponse)
 @limiter.limit("5/minute")
-def GetCurrentUserProfileRouter(
+def get_current_user_profile(
     request: Request,
     current_user: AccountTable = Depends(get_current_user),
 ):
     return current_user
+
+
+@router.get("/me/personas", response_model=OwnedPersonasResponse, status_code=status.HTTP_200_OK)
+@limiter.limit("10/minute")
+def get_owned_personas(
+    request: Request,
+    session: Session = Depends(get_session),
+    current_user: AccountTable = Depends(get_current_user)
+):
+    return account_services.get_owned_personas(session, current_user.id, current_user)
 
 
 @router.get(
