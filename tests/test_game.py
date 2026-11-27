@@ -1,3 +1,4 @@
+from app.schemas.game import Tile
 from app.main import app
 from fastapi.testclient import TestClient
 from urllib import response
@@ -38,6 +39,15 @@ def test_create_game_unowned_persona():
     # Assert
     assert response.status_code == 403
 
+def one_valid_move_helper(board: list[Tile], px: int, py: int):
+    valid_one_step = next(
+        t for t in board
+        if not t["is_landmark"] and max(abs(t["x"] - px), abs(t["y"] - py))
+        == 1
+    )
+
+    return valid_one_step
+
 def test_player_action_movement_and_guards():
     # Arrange
     token = create_access_token(data={"sub": "1"})
@@ -50,9 +60,26 @@ def test_player_action_movement_and_guards():
     response = client.post("/games", json=payload, headers=headers)
 
     ## All Possible Payloads
-    payload_too_far = {"target_x": 5, "target_y": 5}
-    payload_unsteppable = {"target_x": 1, "target_y": 1}
-    payload_valid_one_step = {"target_x": 1, "target_y": 0}
+    player = response.json()["players"][0]
+    board = response.json()["board"]
+    px, py = player["x"], player["y"]
+
+    too_far_tile = next(
+        t for t in board
+        if not t["is_landmark"] and max(abs(t["x"] - px), abs(t["y"] - py))
+        > 1
+    )
+    payload_too_far = {"target_x": too_far_tile["x"], "target_y": too_far_tile["y"]}
+
+    unsteppable_tile = next(
+        t for t in board
+        if t["is_landmark"] and max(abs(t["x"] - px), abs(t["y"] - py))
+        == 1
+    )
+    payload_unsteppable = {"target_x": unsteppable_tile["x"], "target_y": unsteppable_tile["y"]}
+    
+    valid_tile = one_valid_move_helper(board, px, py)
+    payload_valid_one_step = {"target_x": valid_tile["x"], "target_y": valid_tile["y"]}
     
     # Act
     response_too_far = client.post(f"/games/{response.json()["id"]}/actions", json=payload_too_far, headers=headers)
@@ -66,10 +93,10 @@ def test_player_action_movement_and_guards():
     assert response_valid_one_move.status_code == 200
     assert response_second_move_immediately.status_code == 409
 
-    assert response_valid_one_move.json()["player"]["x"] == 1
-    assert response_valid_one_move.json()["player"]["y"] == 0
+    assert response_valid_one_move.json()["player"]["x"] == valid_tile["x"]
+    assert response_valid_one_move.json()["player"]["y"] == valid_tile["y"]
 
-    assert response_valid_one_move.json()["district"] == "university"
+    assert response_valid_one_move.json()["district"] == valid_tile["district"]
 
 
 def test_advance_game_turn_and_financials():
@@ -84,20 +111,30 @@ def test_advance_game_turn_and_financials():
     response = client.post("/games", json=payload, headers=headers)
 
     ## After a valid move
-    payload_valid_two_step = {"target_x": 1, "target_y": 0}
-    response_valid_two_step = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_two_step, headers=headers)
+    board = response.json()["board"]
+
+    player = response.json()["players"][0]
+
+    px, py = player["x"], player["y"]
+
+    valid_one_step = one_valid_move_helper(board, px, py)
+
+    payload_valid_one_step = {"target_x": valid_one_step["x"], "target_y": valid_one_step["y"]}
+    response_valid_one_step = client.post(f"/games/{response.json()["id"]}/actions", json=payload_valid_one_step, headers=headers)
+
+    bot_before = response.json()["players"][1]
 
     # Act
     response_advance = client.post(f"/games/{response.json()["id"]}/advance", json={}, headers=headers)
 
     # Assert
-    bot = response_advance.json()["players"][1]
+    bot_after = response_advance.json()["players"][1]
 
     assert response_advance.status_code == 200
     assert response_advance.json()["current_player_index"] == 0
-    assert bot["x"] != 0 or bot ["y"] != 0 
+    assert bot_after["x"] != bot_before["x"] or bot_after["y"] != bot_before["y"] 
 
-    before = response_valid_two_step.json()["player"]
+    before = response_valid_one_step.json()["player"]
     after = response_advance.json()["players"][0]
     FLAT_RATE = 1.02
 

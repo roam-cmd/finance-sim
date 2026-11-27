@@ -40,6 +40,16 @@ PERSONA_STARTING_STATS: dict[PersonaTypes, dict[str, float]] = {
     },
 }
 
+
+def spawn_helper(target_district: DistrictTypes, board: list[Tile]):
+    safe_tiles = [
+        t for t in board 
+        if t.district == target_district and not t.is_landmark and not t.has_event
+    ]
+
+    return random.choice(safe_tiles)
+
+
 def create_game_with_bots(
     session: Session, game_in: GameCreate, current_user: AccountTable
 ):
@@ -57,14 +67,20 @@ def create_game_with_bots(
     session.add(game)
     session.flush()
 
+    board = generate_board(get_board_seed(game), set(game.consumed_tiles))
+
+    spawn_district = random.sample(list(DistrictTypes), k=game_in.total_players)
+
+    player_spawn = spawn_helper(spawn_district[0], board)
+
     player_stat = PERSONA_STARTING_STATS[game_in.persona]
 
     player = Player(
         game_id=game.id,
         account_id=current_user.id,
         persona=game_in.persona,
-        x=0,
-        y=0,
+        x=player_spawn.x,
+        y=player_spawn.y,
         **player_stat
     )
     session.add(player)
@@ -79,8 +95,9 @@ def create_game_with_bots(
     for i in range(1, game_in.total_players):
         bot_persona = other_personas[(i - 1) % len(other_personas)]
         bot_stat = PERSONA_STARTING_STATS[bot_persona]
+        bot_spawn = spawn_helper(spawn_district[i], board)
         bot = Player(
-            game_id=game.id, account_id=None, persona=bot_persona, x=0, y=0, **bot_stat
+            game_id=game.id, account_id=None, persona=bot_persona, x=bot_spawn.x, y=bot_spawn.y, **bot_stat
         )
         session.add(bot)
         all_players.append(bot)
@@ -91,8 +108,6 @@ def create_game_with_bots(
     # Everything in Players is fully refresh
     players = session.exec(select(Player).where(Player.game_id == game.id)).all()
 
-    board = generate_board(game.id)
-
     return GameSessionResponse(
         id=game.id,
         status=GameStatus.ACTIVE,
@@ -100,12 +115,17 @@ def create_game_with_bots(
         max_rounds=game.max_rounds,
         current_player_index=game.current_player_index,
         players=players,
-        board=board,
+        board=mask_board_for_player(board, player),
     )
 
 
-def generate_board(seed: int):
+def get_board_seed(game: GameSession):
+    epoch = (game.current_round - 1) // 5
 
+    return game.id + epoch * 10000
+
+
+def generate_board(seed: int, consumed_tiles: set[str] | None = None):
     # seed is the game ID
     rng = random.Random(seed)
 
@@ -146,6 +166,9 @@ def generate_board(seed: int):
 
                     tile_event = tile_event_map.get((x, y))
 
+                    if consumed_tiles is not None and f"{x},{y}" in consumed_tiles:
+                        tile_event = None
+
                     tiles.append(
                         Tile(
                             x=x,
@@ -166,15 +189,17 @@ def get_game_session_with_id(session: Session, game_id: int):
     if not current_game:
         raise AppError("Game session not found", status_code=404)
 
-    players = session.exec(select(Player).where(Player.game_id == game_id)).all()
+    players = session.exec(select(Player).where(Player.game_id == game_id).order_by(Player.id)).all()
 
     if not players:
         raise AppError("Players not found", status_code=404)
 
-    board = generate_board(current_game.id)
+    board = generate_board(get_board_seed(current_game), set(current_game.consumed_tiles))
+
+    human_player = next((p for p in players if p.account_id is not None), None)
 
     return GameSessionResponse(
-        players=players, board=board, **current_game.model_dump()
+        players=players, board=mask_board_for_player(board, human_player), **current_game.model_dump()
     )
 
 
@@ -223,12 +248,17 @@ def execute_player_action(
     active_player.x = action_in.target_x
     active_player.y = action_in.target_y
 
-    board = generate_board(game.id)
+    board = generate_board(get_board_seed(game), set(game.consumed_tiles))
 
     destination_tile = next((t for t in board if t.x == action_in.target_x and t.y == action_in.target_y), None)
 
     event = None
     if destination_tile and destination_tile.has_event and destination_tile.event_type:
+        coord = f"{destination_tile.x},{destination_tile.y}"
+
+        if coord not in game.consumed_tiles:
+            game.consumed_tiles = [*game.consumed_tiles, coord]
+        
         event = resolve_tile_event(destination_tile.event_type, active_player)
         if event:
             active_player.cash += event.cash_delta
@@ -277,6 +307,9 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
 
     if game.current_player_index == 0:
         game.current_round += 1
+    
+        if (game.current_round - 1) % 5 == 0:
+            game.consumed_tiles = []
 
     active_player.cash += get_persona_income(active_player.persona) + active_player.income_bonus
 
@@ -291,7 +324,7 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
 
         session.add(player)
     
-    board = generate_board(game_id)
+    board = generate_board(get_board_seed(game), set(game.consumed_tiles))
 
     check_win_conditions(game, players)
 
@@ -299,7 +332,7 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
         bot = players[game.current_player_index]
 
         if not bot.bankrupt:
-            run_bot_helper(bot, board)
+            run_bot_helper(bot, board, game)
             if bot.cash < 0 and bot.net_worth < 0:
                 bot.bankrupt = True
             session.add(bot)
@@ -310,17 +343,24 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
         if game.current_player_index == 0:
             game.current_round += 1
 
+            if (game.current_round - 1) % 5 == 0:
+                game.consumed_tiles = []
+
         check_win_conditions(game, players)
 
     session.add(game)
     session.commit()
     session.refresh(game)
+
+    board = generate_board(get_board_seed(game), set(game.consumed_tiles))
     
     players = session.exec(select(Player).where(Player.game_id == game_id).order_by(Player.id)).all()
 
+    human_player = next((p for p in players if p.account_id is not None), None)
+
     return GameSessionResponse(
         players=players,
-        board=board,
+        board=mask_board_for_player(board, human_player),
         **game.model_dump(),
     )
 
@@ -336,7 +376,7 @@ def get_persona_income(persona: PersonaTypes):
         return 1800.0
 
 
-def run_bot_helper(bot: Player, board: list[Tile]):
+def run_bot_helper(bot: Player, board: list[Tile], game: GameSession):
     valid_moves = []
 
     for dx in range(-1, 2):
@@ -363,11 +403,18 @@ def run_bot_helper(bot: Player, board: list[Tile]):
     event = None
     destination_bot_tile = next((t for t in board if t.x == bot.x and t.y == bot.y), None)
     if destination_bot_tile.has_event and destination_bot_tile.event_type:
+        coord = f"{destination_bot_tile.x},{destination_bot_tile.y}"
+
         event = resolve_tile_event(destination_bot_tile.event_type, bot)
         if event:
             bot.cash += event.cash_delta
             bot.debt += event.debt_delta
             bot.income_bonus += event.income_delta
+
+        if coord not in game.consumed_tiles:
+            game.consumed_tiles = [*game.consumed_tiles, coord]
+            destination_bot_tile.has_event = False
+            destination_bot_tile.event_type = None
             
     bot.cash += get_persona_income(bot.persona) + bot.income_bonus
     
@@ -405,7 +452,7 @@ def quit_game(session: Session, game_id: int, current_user: AccountTable):
     if game.status != GameStatus.ACTIVE:
         raise AppError("Game already finished", status_code=409)
 
-    board = generate_board(game_id)
+    board = generate_board(get_board_seed(game), set(game.consumed_tiles))
 
     players = session.exec(select(Player).where(Player.game_id == game_id).order_by(Player.id)).all()
 
@@ -423,3 +470,20 @@ def quit_game(session: Session, game_id: int, current_user: AccountTable):
         players=players,
         **game.model_dump()
     )
+
+
+def mask_board_for_player(board: list[Tile], player: Player):
+    if not player:
+        return board
+
+    masked = []
+    for tile in board:
+        distance = max(abs(tile.x - player.x), abs(tile.y - player.y))
+
+        if distance > 1:
+            masked.append(tile.model_copy(update={"event_type": None}))
+        else:
+            masked.append(tile)
+
+    return masked
+

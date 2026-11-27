@@ -4,7 +4,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
 
 ## Table of Contents
 
-- **[Tier 1: Linux & Shell Foundations](#tier-1-linux--shell-foundations)** (Concepts #1 – #7, #71, #76, #78, #80, #83)
+- **[Tier 1: Linux & Shell Foundations](#tier-1-linux--shell-foundations)** (Concepts #1 – #7, #71, #76, #78, #80, #83, #120)
   - [1. Linux File Permissions (`chmod +x`)](#1-linux-file-permissions-chmod-x)
   - [2. Bash Scripts & Shebangs (`#!/bin/bash`)](#2-bash-scripts--shebangs-#!binbash)
   - [3. Executing Local Scripts (`./`)](#3-executing-local-scripts-.)
@@ -17,7 +17,8 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [78. Host Firewall Architecture (ufw vs. iptables/nftables), Network Defense-in-Depth, and Binary (GiB) vs. Decimal (GB) Data Units](#78-host-firewall-architecture-ufw-vs-iptablesnftables-network-defense-in-depth-and-binary-gib-vs-decimal-gb-data-units)
   - [80. Process Supervisors & Linux Init Architecture (systemd, PID 1, SIGHUP, Service Unit Files, and journald)](#80-process-supervisors--linux-init-architecture-systemd-pid-1-sighup-service-unit-files-and-journald)
   - [83. Terminal Emulation, Terminfo Databases, and the $TERM="xterm-kitty" ncurses Initialization Error](#83-terminal-emulation-terminfo-databases-and-the-termxterm-kitty-ncurses-initialization-error)
-- **[Tier 2: Python Language & Runtime Foundations](#tier-2-python-language--runtime-foundations)** (Concepts #8 – #16, #65, #67, #99, #100, #104, #106, #107, #108, #109, #111, #112)
+  - [120. Reading 10-Character Unix/Linux File Permission Strings (`-rw-r-----` / Octal `640`)](#120-reading-10-character-unixlinux-file-permission-strings--rw-r------octal-640)
+- **[Tier 2: Python Language & Runtime Foundations](#tier-2-python-language--runtime-foundations)** (Concepts #8 – #16, #65, #67, #99, #100, #104, #106, #107, #108, #109, #111, #112, #121, #122)
   - [8. Python Module Import Syntax vs. Linux Paths](#8-python-module-import-syntax-vs.-linux-paths)
   - [9. Executing Inline Python (`python -c`)](#9-executing-inline-python-python--c)
   - [10. Python `setattr` Built-in](#10-python-setattr-built-in)
@@ -38,6 +39,8 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [109. Python Runtime Type Inspection with isinstance(): Discriminated Type Narrowing, JavaScript instanceof Parity, and Polymorphic Base Class Design](#109-python-runtime-type-inspection-with-isinstance-discriminated-type-narrowing-javascript-instanceof-parity-and-polymorphic-base-class-design)
   - [111. Finding Elements in Iterables: next() with Generator Expressions vs. List Comprehensions, Lazy Evaluation, and Early-Exit Short-Circuiting](#111-finding-elements-in-iterables-next-with-generator-expressions-vs-list-comprehensions-lazy-evaluation-and-early-exit-short-circuiting)
   - [112. Python `lambda` Anonymous Functions & Key-Based Object Comparisons (`key=lambda ...` in `max()`, `min()`, and `sorted()`)](#112-python-lambda-anonymous-functions--key-based-object-comparisons-keylambda--in-max-min-and-sorted)
+  - [121. Chebyshev Grid Distance (`max(abs(dx), abs(dy))`), In-Place Object Mutation vs. Immutable Copies, and Pydantic `model_copy(update=...)`](#121-chebyshev-grid-distance-maxabsdx-absdy-in-place-object-mutation-vs-immutable-copies-and-pydantic-model_copyupdate)
+  - [122. Python's Mutable Default Argument Trap (`= []` / `= set()` vs. `| None = None` & `default_factory=list`) and Bridging JSON Lists to `set()` for Fast Lookups](#122-pythons-mutable-default-argument-trap-----set-vs--none--none--default_factorylist-and-bridging-json-lists-to-set-for-fast-lookups)
 - **[Tier 3: HTTP Protocol & Web Networking](#tier-3-http-protocol--web-networking)** (Concepts #17 – #20, #85, #86, #87, #110, #118)
   - [17. HTTP Headers (Request, Response & Metadata)](#17-http-headers-request-response--metadata)
   - [18. Host Binding: `0.0.0.0` vs `127.0.0.1` in Docker Containers](#18-host-binding-0.0.0.0-vs-127.0.0.1-in-docker-containers)
@@ -48,7 +51,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [87. Nginx Reverse Proxy Configuration (proxy_pass), Client IP Preservation (X-Real-IP, X-Forwarded-For, X-Forwarded-Proto), and Zero-Downtime Hot Reloading](#87-nginx-reverse-proxy-configuration-proxypass-client-ip-preservation-x-real-ip-x-forwarded-for-x-forwarded-proto-and-zero-downtime-hot-reloading)
   - [110. Full-Stack Static Site Architecture & Web Delivery: Domain Registrars (Namecheap), Authoritative DNS Delegation, Cloudflare Pages CI/CD, Global Anycast CDN, and Edge SSL/TLS Termination](#110-full-stack-static-site-architecture--web-delivery-domain-registrars-namecheap-authoritative-dns-delegation-cloudflare-pages-cicd-global-anycast-cdn-and-edge-ssltls-termination)
   - [118. HTTP Cookies (RFC 6265): Stateless HTTP Memory, `Set-Cookie` / `Cookie` Header Lifecycle, Attributes (`HttpOnly`, `Secure`, `SameSite`, `Max-Age`, `Path`), and Cookies vs. `localStorage`](#118-http-cookies-rfc-6265-stateless-http-memory-set-cookie--cookie-header-lifecycle-attributes-httponly-secure-samesite-max-age-path-and-cookies-vs-localstorage)
-- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115, #119)
+- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115, #119, #123)
   - [21. Schema vs. Model Separation](#21-schema-vs.-model-separation)
   - [22. FastAPI Architecture Deep-Dive (The N-Tier Pattern)](#22-fastapi-architecture-deep-dive-the-n-tier-pattern)
   - [23. SQLModel Database Initialization: `create_engine` and `metadata.create_all`](#23-sqlmodel-database-initialization-create_engine-and-metadata.create_all)
@@ -78,6 +81,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [114. SQLModel Multi-Condition `.where()` (`AND` Filtering), Column Projection (`select(Model.col)`), and Existence Check vs. Collection Query](#114-sqlmodel-multi-condition-where-and-filtering-column-projection-selectmodelcol-and-existence-check-vs-collection-query)
   - [115. Database Schema Migrations in Python (Alembic) vs. Drizzle ORM (`drizzle-kit`) and Why `SQLModel.metadata.create_all()` Does Not Alter Existing Tables](#115-database-schema-migrations-in-python-alembic-vs-drizzle-orm-drizzle-kit-and-why-sqlmodelmetadatacreate_all-does-not-alter-existing-tables)
   - [119. Pydantic v2 Custom Field Validation (`@field_validator`, `@classmethod`, `cls`, `v`, and HTTP 422 Auto-Handling)](#119-pydantic-v2-custom-field-validation-field_validator-classmethod-cls-v-and-http-422-auto-handling)
+  - [123. SQLModel/SQLAlchemy JSON Columns (`sa_column=Column(JSON, ...)`), ORM Dirty-Tracking on Mutable JSON Values, and Deterministic Epoch Seeding](#123-sqlmodelsqlalchemy-json-columns-sa_columncolumnjson--orm-dirty-tracking-on-mutable-json-values-and-deterministic-epoch-seeding)
 - **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91, #116)
   - [39. Docker Base Images](#39-docker-base-images)
   - [40. Attack Surface (Minimal Images vs Full Images)](#40-attack-surface-minimal-images-vs-full-images)
@@ -178,7 +182,7 @@ In Linux, the system looks for executable commands inside specific directories d
 ```
 
 **Layman's Terms:**
-If you just type `backup.sh`, Linux checks its official dictionary of commands and says, "I don't know what that is." By typing `./backup.sh`, you are telling Linux, "Don't look in the dictionary; look exactly right *here* (the dot) in this folder (the slash), and run that file."
+Think of it this way: the system only trusts certain folders because administrators have basically said, "These folders are safe." When you provide the exact path, and you explicitly say "run this file from this spot," you're taking the responsibility yourself. You're telling Linux, "I know what this is and I authorize it."
 
 ### 4. Bash Command Substitution (`$()`) and `date`
 
@@ -456,6 +460,22 @@ ncurses: cannot initialize terminal type ($TERM="xterm-kitty"); exiting
   sudo apt install -y kitty-terminfo
   ```
 - **Solution C (Non-Interactive File Writing via Heredoc):** Bypass interactive text editors entirely using `cat << 'EOF' | sudo tee <filepath>`. This avoids any dependency on `ncurses` and eliminates copy-paste formatting errors.
+
+---
+
+### 120. Reading 10-Character Unix/Linux File Permission Strings (`-rw-r-----` / Octal `640`)
+
+**Date:** 2026-11-27
+
+In Unix and Linux systems, `-rw-r-----` represents file permissions equivalent to **octal `640`**, meaning the file owner can read and write to it, the assigned group can only read it, and everyone else has no access.
+
+**Breakdown of the 10 Characters:**
+The string is divided into four distinct parts when viewed using a command like `ls -l`:
+
+- **`-` (Character 1 — File Type).** A hyphen indicates a regular file (as opposed to `d` for a directory or `l` for a symbolic link).
+- **`rw-` (Characters 2–4 — Owner/User Permissions).** The file's owner has **read (`r`)** and **write (`w`)** access, but no **execute (`-`)** permission (`4 + 2 + 0 = 6`).
+- **`r--` (Characters 5–7 — Group Permissions).** Users in the file's assigned group have **read (`r`)** access only, with no write or execute permissions (`4 + 0 + 0 = 4`).
+- **`---` (Characters 8–10 — Other/Public Permissions).** All other users on the system have no read, write, or execute permissions (`0 + 0 + 0 = 0`).
 
 ---
 
@@ -1727,6 +1747,97 @@ The exact same `key=lambda ...` pattern works across all major comparison built-
 - **`max(survivors, key=lambda p: p.net_worth)`** $\rightarrow$ Returns the `Player` with the highest net worth.
 - **`min(survivors, key=lambda p: p.debt)`** $\rightarrow$ Returns the `Player` with the lowest debt.
 - **`sorted(survivors, key=lambda p: p.net_worth, reverse=True)`** $\rightarrow$ Returns a leaderboard list of `Player` objects ordered from richest to poorest.
+
+---
+
+### 121. Chebyshev Grid Distance (`max(abs(dx), abs(dy))`), In-Place Object Mutation vs. Immutable Copies, and Pydantic `model_copy(update=...)`
+
+**Date:** 2026-11-27
+
+**Formal Explanation:**
+
+#### 1. Visualizing Chebyshev Distance (`max(abs(dx), abs(dy))`)
+
+On a 2D coordinate grid, **Chebyshev distance** (also called *chessboard distance* or *King's move distance*) measures the minimum number of steps a Chess King needs to move from one square to another, where horizontal, vertical, and diagonal steps all cost `1`:
+
+$$d_{\text{Chebyshev}} = \max(|x_2 - x_1|,\; |y_2 - y_1|)$$
+
+Suppose the human player (`P`) is standing at **`(2, 2)`**. Every tile `(tile.x, tile.y)` computes:
+- `dx = abs(tile.x - 2)` — how many columns away horizontally
+- `dy = abs(tile.y - 2)` — how many rows away vertically
+- `distance = max(dx, dy)` — whichever axis is farther!
+
+```text
+      x=0   x=1   x=2   x=3   x=4
+y=0 |  2  |  2  |  2  |  2  |  2  |   <- distance > 1 (HIDDEN / masked)
+y=1 |  2  | [1] | [1] | [1] |  2  |   <- [1] = 8 surrounding tiles (REVEALED)
+y=2 |  2  | [1] |  P  | [1] |  2  |   <- P   = player at (2, 2), distance = 0
+y=3 |  2  | [1] | [1] | [1] |  2  |   <- [1] = 8 surrounding tiles (REVEALED)
+y=4 |  2  |  2  |  2  |  2  |  2  |   <- distance > 1 (HIDDEN / masked)
+```
+
+**Step-by-step examples from `P = (2, 2)`:**
+- **Diagonal neighbor `(3, 3)`:** `dx = |3 - 2| = 1`, `dy = |3 - 2| = 1` $\rightarrow$ `max(1, 1) = 1` $\rightarrow$ **In range (revealed!)**
+- **Orthogonal neighbor `(2, 1)`:** `dx = |2 - 2| = 0`, `dy = |1 - 2| = 1` $\rightarrow$ `max(0, 1) = 1` $\rightarrow$ **In range (revealed!)**
+- **Two tiles right `(4, 2)`:** `dx = |4 - 2| = 2`, `dy = |2 - 2| = 0` $\rightarrow$ `max(2, 0) = 2` $\rightarrow$ **`> 1`, masked (`event_type = None`)!**
+- **Two tiles diagonal `(0, 0)`:** `dx = |0 - 2| = 2`, `dy = |0 - 2| = 2` $\rightarrow$ `max(2, 2) = 2` $\rightarrow$ **`> 1`, masked (`event_type = None`)!**
+
+**Contrast with Manhattan Distance (`abs(dx) + abs(dy)`):**
+- **Manhattan (`dx + dy <= 1`)** only reaches the **4** orthogonal tiles (up, down, left, right) because a diagonal has `1 + 1 = 2`.
+- **Chebyshev (`max(dx, dy) <= 1`)** forms a **square ring** covering all **8** surrounding tiles (orthogonal + diagonal).
+
+---
+
+#### 2. In-Place Object Mutation vs. Immutable Copies (`tile.model_copy(update=...)`)
+
+In Python, lists do **not** hold independent copies of objects—they hold **memory references (pointers)** to the objects in RAM.
+
+- **Mutating in-place (`tile.event_type = None`):**
+  ```python
+  for tile in board:
+      if distance > 1:
+          tile.event_type = None  # Mutates the EXACT Tile object inside `board`!
+  ```
+  Even if you append `tile` to a new list `masked`, both `board[i]` and `masked[i]` point to the **same `Tile` object in memory**. Changing `tile.event_type = None` wipes out `event_type` inside the original `board` list too. If any later code (like a bot loop or a second player's perspective) reads `board`, the real event data is already destroyed.
+
+- **Immutable Copy with Pydantic v2 (`tile.model_copy(update=...)`):**
+  ```python
+  masked_tile = tile.model_copy(update={"event_type": None})
+  ```
+  `model_copy(update={...})` allocates a **brand-new `Tile` instance** in memory, copies every existing field (`x`, `y`, `district`, `is_landmark`, `has_event`), and overrides only `"event_type": None` on the new copy. The original `Tile` inside `board` remains 100% untouched.
+
+| Language | Shallow Immutable Copy with Field Override |
+| :--- | :--- |
+| **JavaScript / React** | `const maskedTile = { ...tile, event_type: null };` |
+| **Python (Pydantic v2)** | `masked_tile = tile.model_copy(update={"event_type": None})` |
+
+---
+
+### 122. Python's Mutable Default Argument Trap (`= []` / `= set()` vs. `| None = None` & `default_factory=list`) and Bridging JSON Lists to `set()` for Fast Lookups
+
+**Date:** 2026-11-27
+
+**Formal Explanation:**
+
+In Python, default parameter values in function signatures and default field values on classes are evaluated **once at definition/import time**—not each time the function is called or an instance is constructed. If that default value is a **mutable container** (`list`, `dict`, `set`), every subsequent call or object shares a reference to the exact same object in memory, causing silent cross-request or cross-game state corruption.
+
+1. **Function Parameters: `consumed_tiles: set[str] | None = None` vs. `= set()`**
+   - **Anti-Pattern:** `def generate_board(seed: int, consumed_tiles: set[str] = set()):` creates a single `set` object when Python loads `app/services/game.py`. Any mutation inside the function would leak into every future call.
+   - **Standard Python Idiom:** Default to `None` (immutable singleton) and handle the optional value safely inside the function:
+     ```python
+     def generate_board(seed: int, consumed_tiles: set[str] | None = None):
+         ...
+         if consumed_tiles and f"{x},{y}" in consumed_tiles:
+             tile_event = None
+     ```
+   - This also keeps the parameter **optional**, so existing callers or tests that only need a fresh board can still call `generate_board(seed)` with a single argument.
+
+2. **Model Fields: `Field(default_factory=list)` vs. `Field(default=[])`**
+   - Passing `default_factory=list` instructs Pydantic/SQLModel to invoke the `list()` constructor **fresh every time** a new `GameSession()` is instantiated, guaranteeing each game row starts with its own isolated `[]`.
+
+3. **Bridging Database `list[str]` to `set(game.consumed_tiles)`**
+   - PostgreSQL `JSON` columns only serialize JSON arrays (`list`), not Python `set`s.
+   - Because `generate_board()` checks `f"{x},{y}" in consumed_tiles` **81 times** (once per tile), converting the persisted list to a `set` at the call boundary (`generate_board(get_board_seed(game), set(game.consumed_tiles))`) converts repeated `O(n)` linear list scans into `O(1)` hash-table lookups (building on Concept #106).
 
 ---
 
@@ -3694,6 +3805,54 @@ def validate_password(cls, v: str):
 
 **Mental Model (PERN / Express Equivalent):**
 - Directly analogous to a Zod `.refine()` or an `express-validator` custom rule attached to the `password` field of a DTO—except it lives directly inside the Pydantic schema class and automatically produces a structured HTTP `422` response whenever `ValueError` is raised.
+
+---
+
+### 123. SQLModel/SQLAlchemy JSON Columns (`sa_column=Column(JSON, ...)`), ORM Dirty-Tracking on Mutable JSON Values, and Deterministic Epoch Seeding
+
+**Date:** 2026-11-27
+
+**Formal Explanation:**
+
+When storing lightweight, structured collections on a single row (such as consumed board coordinates `["0,1", "4,2"]` on `GameSession`) without creating an extra join table, PostgreSQL's `JSON` column type pairs cleanly with SQLModel—provided you understand two critical ORM behaviors: schema mapping and dirty-tracking.
+
+1. **Anatomy of a SQLModel JSON Column:**
+   ```python
+   from sqlalchemy import Column, JSON
+   from sqlmodel import Field, SQLModel
+
+   consumed_tiles: list[str] = Field(
+       default_factory=list,
+       sa_column=Column(JSON, nullable=False, server_default="[]"),
+   )
+   ```
+   - `consumed_tiles: list[str]`: Declares the Python/Pydantic type so serialization and type-checking expect a list of coordinate strings.
+   - `default_factory=list`: Instantiates a fresh empty list `[]` per new `GameSession` in Python.
+   - `sa_column=Column(...)`: Drops down to SQLAlchemy because SQLModel cannot infer a native SQL column type from `list[str]`.
+     - `JSON`: Maps the Python list to a PostgreSQL `JSON` array.
+     - `nullable=False`: Enforces a `NOT NULL` constraint at the database layer.
+     - `server_default="[]"`: Ensures PostgreSQL itself supplies `'[]'` for migrated or raw-SQL rows.
+
+2. **SQLAlchemy ORM Dirty-Tracking Gotcha on Mutable JSON Columns:**
+   - SQLAlchemy tracks column changes by comparing **object reference identity** (whether the attribute was reassigned to a new object).
+   - If you mutate a JSON list **in-place** (`game.consumed_tiles.append("0,1")`), the list's memory reference does not change—so SQLAlchemy marks the column as *clean* and **silently skips the `UPDATE` statement on `session.commit()`**.
+   - **Solution A (Recommended — Immutable Reassignment):** Rebind the attribute to a brand-new list so SQLAlchemy immediately flags the column dirty:
+     ```python
+     game.consumed_tiles = [*game.consumed_tiles, coord]
+     ```
+   - **Solution B (Explicit Notification):** Call `flag_modified(game, "consumed_tiles")` from `sqlalchemy.orm.attributes` after an in-place mutation.
+   - **Same-Turn In-Memory Sync:** When multiple bots act in sequence inside a single `advance_game()` loop using the same in-memory `board` list, clearing `destination_bot_tile.has_event = False` and `destination_bot_tile.event_type = None` immediately prevents a second bot from triggering the same consumed tile on the same turn.
+
+3. **Deterministic Epoch Seeding (Stateless Board Replenishment):**
+   - Passing a static `seed = game.id` into `random.Random(seed)` reproduces the exact same board across all 20 rounds.
+   - Introducing a **5-round epoch** via integer floor division:
+     ```python
+     epoch = (game.current_round - 1) // 5  # Rounds 1–5 -> 0, 6–10 -> 1, 11–15 -> 2, 16–20 -> 3
+     seed = game.id + epoch * 10000
+     ```
+     - Subtracting `1` before `// 5` aligns 1-indexed rounds so Rounds 1–5 share Epoch `0`, and Round 6 cleanly transitions to Epoch `1` (whereas `round // 5` would flip prematurely on Round 5).
+     - Multiplying `epoch` by `10000` separates seed spaces so Game `#1` in Epoch `1` (`10001`) does not collide with Game `#2` in Epoch `0` (`2`).
+     - Combining epoch seeding with `consumed_tiles` yields a fully deterministic, zero-extra-table board that still consumes events and replenishes every 5 rounds.
 
 ---
 

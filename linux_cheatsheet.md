@@ -258,8 +258,8 @@ This document tracks all the shell commands, their meanings, and the specific us
     - `U, ↪`: Untracked file that is a **symbolic link** (`↪` icon indicates a link/alias pointing to another file).
   - **Use Case:** Fast diagnosis of working directory state and understanding VS Code gutter indicators.
 - `ls -l <file>`
-  - **Meaning:** Long listing displaying file permissions, type (e.g. `l` for symlink, `-` for regular file), and symlink target pointer (`link -> target`).
-  - **Use Case:** Verifying whether a file is a physical file or a pointer symlink.
+  - **Meaning:** Long listing displaying the 10-character file permission string (e.g., `-rw-r-----` = octal `640`: char 1 file type `-`/`d`/`l`, chars 2–4 owner `rw-` = `6`, chars 5–7 group `r--` = `4`, chars 8–10 others `---` = `0`) and symlink target pointer (`link -> target`).
+  - **Use Case:** Inspecting exact file permissions (such as verifying `-rw-r-----` / `640` on restricted config/secret files) or verifying whether a file is a physical file or a symlink.
 - `rm <symlink_or_file>`
   - **Meaning:** Deletes the specified file or symbolic link pointer without touching the target file it points to.
   - **Use Case:** Cleaning up redundant symlinks or untracked duplicate files after renaming (`rm game_code.md`).
@@ -284,7 +284,7 @@ This document tracks all the shell commands, their meanings, and the specific us
   - **Use Case:** Entering PostgreSQL interactively to inspect tables (`\dt`, `\d gamesession`) or run SQL statements like `ALTER TABLE` instead of typing SQL into bash.
 - `docker exec -i postgres-dev psql -U postgres -d finance-sim-db -c "ALTER TABLE ...;"`
   - **Meaning:** Executes a single SQL command (`-c`) directly against the PostgreSQL container from the host shell and exits immediately (omits `-t` so it works cleanly in scripts/one-liners).
-  - **Use Case:** Applying a one-line schema change (e.g., adding `has_moved` to `gamesession`) without entering the interactive `psql` prompt.
+  - **Use Case:** Applying a one-line schema change (e.g., adding `has_moved` or `ALTER TABLE gamesession ADD COLUMN consumed_tiles JSON NOT NULL DEFAULT '[]';`) without entering the interactive `psql` prompt.
 - `docker compose up -d db`
   - **Meaning:** Starts only the `db` service defined in `docker-compose.yml` in detached background mode (`-d`).
   - **Use Case:** Booting `postgres-dev` before running `psql`, `uvicorn`, or `pytest` locally without starting the containerized backend.
