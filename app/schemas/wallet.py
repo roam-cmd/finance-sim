@@ -17,4 +17,4 @@ class TransferResponse(BaseModel):
 
 class WalletResponse(BaseModel):
     id: int
-    balance: float = Field(gt=0)
+    balance: float = Field(ge=0)

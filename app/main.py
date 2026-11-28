@@ -11,6 +11,7 @@ from app.core.limiter import limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 from app.routers.game import router as game_router
+from app.routers.store import router as store_router
 
 
 @asynccontextmanager
@@ -65,3 +66,4 @@ app.include_router(account_router, prefix="/user", tags=["Users"])
 app.include_router(auth_router, tags=["Auth"])
 app.include_router(wallet_router, prefix="/wallet", tags=["Wallet"])
 app.include_router(game_router, prefix="/games", tags=["Games"])
+app.include_router(store_router, prefix="/store", tags=["Store"])

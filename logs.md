@@ -51,7 +51,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [87. Nginx Reverse Proxy Configuration (proxy_pass), Client IP Preservation (X-Real-IP, X-Forwarded-For, X-Forwarded-Proto), and Zero-Downtime Hot Reloading](#87-nginx-reverse-proxy-configuration-proxypass-client-ip-preservation-x-real-ip-x-forwarded-for-x-forwarded-proto-and-zero-downtime-hot-reloading)
   - [110. Full-Stack Static Site Architecture & Web Delivery: Domain Registrars (Namecheap), Authoritative DNS Delegation, Cloudflare Pages CI/CD, Global Anycast CDN, and Edge SSL/TLS Termination](#110-full-stack-static-site-architecture--web-delivery-domain-registrars-namecheap-authoritative-dns-delegation-cloudflare-pages-cicd-global-anycast-cdn-and-edge-ssltls-termination)
   - [118. HTTP Cookies (RFC 6265): Stateless HTTP Memory, `Set-Cookie` / `Cookie` Header Lifecycle, Attributes (`HttpOnly`, `Secure`, `SameSite`, `Max-Age`, `Path`), and Cookies vs. `localStorage`](#118-http-cookies-rfc-6265-stateless-http-memory-set-cookie--cookie-header-lifecycle-attributes-httponly-secure-samesite-max-age-path-and-cookies-vs-localstorage)
-- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115, #119, #123)
+- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115, #119, #123, #124)
   - [21. Schema vs. Model Separation](#21-schema-vs.-model-separation)
   - [22. FastAPI Architecture Deep-Dive (The N-Tier Pattern)](#22-fastapi-architecture-deep-dive-the-n-tier-pattern)
   - [23. SQLModel Database Initialization: `create_engine` and `metadata.create_all`](#23-sqlmodel-database-initialization-create_engine-and-metadata.create_all)
@@ -82,6 +82,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [115. Database Schema Migrations in Python (Alembic) vs. Drizzle ORM (`drizzle-kit`) and Why `SQLModel.metadata.create_all()` Does Not Alter Existing Tables](#115-database-schema-migrations-in-python-alembic-vs-drizzle-orm-drizzle-kit-and-why-sqlmodelmetadatacreate_all-does-not-alter-existing-tables)
   - [119. Pydantic v2 Custom Field Validation (`@field_validator`, `@classmethod`, `cls`, `v`, and HTTP 422 Auto-Handling)](#119-pydantic-v2-custom-field-validation-field_validator-classmethod-cls-v-and-http-422-auto-handling)
   - [123. SQLModel/SQLAlchemy JSON Columns (`sa_column=Column(JSON, ...)`), ORM Dirty-Tracking on Mutable JSON Values, and Deterministic Epoch Seeding](#123-sqlmodelsqlalchemy-json-columns-sa_columncolumnjson--orm-dirty-tracking-on-mutable-json-values-and-deterministic-epoch-seeding)
+  - [124. Pessimistic Row-Level Locking in SQLModel & PostgreSQL (`.with_for_update()` / `SELECT ... FOR UPDATE`) to Prevent Double-Spend Race Conditions](#124-pessimistic-row-level-locking-in-sqlmodel--postgresql-with_for_update--select--for-update-to-prevent-double-spend-race-conditions)
 - **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91, #116)
   - [39. Docker Base Images](#39-docker-base-images)
   - [40. Attack Surface (Minimal Images vs Full Images)](#40-attack-surface-minimal-images-vs-full-images)
@@ -3853,6 +3854,50 @@ When storing lightweight, structured collections on a single row (such as consum
      - Subtracting `1` before `// 5` aligns 1-indexed rounds so Rounds 1–5 share Epoch `0`, and Round 6 cleanly transitions to Epoch `1` (whereas `round // 5` would flip prematurely on Round 5).
      - Multiplying `epoch` by `10000` separates seed spaces so Game `#1` in Epoch `1` (`10001`) does not collide with Game `#2` in Epoch `0` (`2`).
      - Combining epoch seeding with `consumed_tiles` yields a fully deterministic, zero-extra-table board that still consumes events and replenishes every 5 rounds.
+
+---
+
+### 124. Pessimistic Row-Level Locking in SQLModel & PostgreSQL (`.with_for_update()` / `SELECT ... FOR UPDATE`) to Prevent Double-Spend Race Conditions
+
+**Date:** 2026-11-28
+
+**Formal Explanation:**
+When mutating financial balances (such as deducting tokens from `WalletTable` during `POST /store/purchase` or `POST /wallet/transfer`), a standard `select()` read followed by a balance check and deduction is vulnerable to a **Check-Then-Act (TOCTOU — Time-of-Check to Time-of-Use) race condition**.
+
+1. **The Double-Spend Race Condition Without Row Locking:**
+   Suppose a user has **\$800** in `WalletTable.balance` and fires two simultaneous requests at the exact same millisecond—Request A to buy `FREELANCER` (\$500) and Request B to buy `DEBT_SURVIVOR` (\$800):
+   - **Step 1:** Request A runs `SELECT balance FROM wallettable WHERE account_id = 1;` → reads `800.0`.
+   - **Step 2:** Before Request A commits, Request B runs the same `SELECT` → *also* reads `800.0` (under PostgreSQL's default `READ COMMITTED` isolation level).
+   - **Step 3:** Both requests pass `if wallet.balance < price:` (`800 >= 500` and `800 >= 800`).
+   - **Step 4:** Request A commits `balance = 300.0`, then Request B overwrites/commits `balance = 0.0` (or negative), granting **both** personas for the price of one.
+
+2. **How `.with_for_update()` Solves It in SQLModel:**
+   Chaining `.with_for_update()` onto a SQLModel `select()` statement instructs SQLAlchemy to emit PostgreSQL's **`SELECT ... FOR UPDATE`** clause:
+   ```python
+   wallet = session.exec(
+       select(WalletTable)
+       .where(WalletTable.account_id == current_user.id)
+       .with_for_update()
+   ).first()
+
+   if not wallet:
+       raise AppError("Wallet not found", status_code=404)
+
+   if wallet.balance < price:
+       raise AppError("Insufficient balance", status_code=400)
+   ```
+   Generated SQL:
+   ```sql
+   SELECT wallettable.id, wallettable.account_id, wallettable.balance
+   FROM wallettable
+   WHERE wallettable.account_id = %(account_id_1)s
+   FOR UPDATE
+   ```
+
+3. **Execution Lifecycle Under `SELECT ... FOR UPDATE`:**
+   - **Row-Level Exclusive Lock:** PostgreSQL locks *only* the matched row(s) in `wallettable` (other users' wallets remain completely unblocked and concurrent).
+   - **Lock Duration:** The lock is held for the entire active database transaction and is automatically released when `session.commit()` or `session.rollback()` finishes.
+   - **Serialized Concurrent Requests:** If Request B arrives while Request A holds the lock on that wallet row, PostgreSQL pauses Request B at the `SELECT ... FOR UPDATE` statement. The instant Request A commits (`balance = 300.0`), PostgreSQL releases the lock, Request B re-evaluates and reads the newly committed `300.0` balance, and `wallet.balance < 800.0` cleanly rejects Request B with `HTTP 400 Insufficient balance`.
 
 ---
 

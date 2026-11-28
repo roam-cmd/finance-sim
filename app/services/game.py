@@ -1,3 +1,5 @@
+from app.services.wallet import get_wallet_by_account_id
+from app.models import WalletTable
 from app.services.events import DISTRICT_LAYOUT, DISTRICT_EVENT_POOLS, resolve_tile_event
 import random
 from app.schemas.game import PlayerActionRequest, PlayerActionResponse, MarketExpenseEvent, UniversityEvent, ExplanationPanel, BankLoanEvent, ResidentialRentEvent
@@ -309,7 +311,7 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
         game.current_round += 1
     
         if (game.current_round - 1) % 5 == 0:
-            game.consumed_tiles = []
+            game.consumed_tiles = list({f"{p.x},{p.y}" for p in players if not p.bankrupt})
 
     active_player.cash += get_persona_income(active_player.persona) + active_player.income_bonus
 
@@ -344,9 +346,24 @@ def advance_game(session: Session, game_id: int, current_user: AccountTable):
             game.current_round += 1
 
             if (game.current_round - 1) % 5 == 0:
-                game.consumed_tiles = []
+                game.consumed_tiles = list({f"{p.x},{p.y}" for p in players if not p.bankrupt})
 
         check_win_conditions(game, players)
+
+    if game.status == GameStatus.COMPLETED:
+        human_game_player = next((p for p in players if p.account_id is not None), None)
+
+        wallet = None
+        if human_game_player:
+            wallet = get_wallet_by_account_id(session, human_game_player.account_id)
+
+        if wallet:
+            if human_game_player.id == game.winner_id:
+                wallet.balance += 500.0
+            else:
+                wallet.balance += 100.0
+
+            session.add(wallet)
 
     session.add(game)
     session.commit()

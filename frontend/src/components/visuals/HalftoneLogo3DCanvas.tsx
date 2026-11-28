@@ -91,9 +91,7 @@ function buildNineWardsScene(isLight: boolean): {
       const cx = (col - 1) * cellSpacing;
       const cz = (row - 1) * cellSpacing;
       const topY = baseY + ward.height;
-      const rgb = isCenter
-        ? keystoneColor
-        : hexToRgb(DISTRICT_METADATA[ward.district].badgeColor);
+      const rgb = hexToRgb(DISTRICT_METADATA[ward.district].badgeColor);
 
       // Anchor point for the teardrop map pin floating cleanly above each ward rooftop
       pins.push({
@@ -321,6 +319,24 @@ export function HalftoneLogo3DCanvas({
     let height = 0;
     let rafId = 0;
     let isPageHidden = document.hidden;
+    let bgCanvas: HTMLCanvasElement | null = null;
+    const projectedDots: Array<{
+      sx: number;
+      sy: number;
+      z: number;
+      radius: number;
+      alpha: number;
+      rgb: [number, number, number];
+      highlighted: boolean;
+    }> = Array.from({ length: points.length }, () => ({
+      sx: 0,
+      sy: 0,
+      z: 0,
+      radius: 0,
+      alpha: 0,
+      rgb: [0, 0, 0],
+      highlighted: false,
+    }));
 
     // Smooth orbit controls (drag to rotate, hover pin pauses auto-spin)
     let rotY = 0.62;
@@ -355,6 +371,25 @@ export function HalftoneLogo3DCanvas({
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Pre-render static ambient halftone press screen onto an offscreen canvas
+      const offscreen = document.createElement('canvas');
+      offscreen.width = Math.floor(width * dpr);
+      offscreen.height = Math.floor(height * dpr);
+      const offCtx = offscreen.getContext('2d');
+      if (offCtx) {
+        offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const bgStep = 12;
+        offCtx.fillStyle = ambientDotFill;
+        for (let py = bgStep / 2; py < height; py += bgStep) {
+          for (let px = bgStep / 2; px < width; px += bgStep) {
+            offCtx.beginPath();
+            offCtx.arc(px, py, 0.8, 0, Math.PI * 2);
+            offCtx.fill();
+          }
+        }
+        bgCanvas = offscreen;
+      }
     }
 
     function updateHoveredPinState(
@@ -409,15 +444,8 @@ export function HalftoneLogo3DCanvas({
 
       ctx.clearRect(0, 0, width, height);
 
-      // Ambient halftone press screen
-      const bgStep = 12;
-      ctx.fillStyle = ambientDotFill;
-      for (let py = bgStep / 2; py < height; py += bgStep) {
-        for (let px = bgStep / 2; px < width; px += bgStep) {
-          ctx.beginPath();
-          ctx.arc(px, py, 0.8, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      if (bgCanvas) {
+        ctx.drawImage(bgCanvas, 0, 0, width, height);
       }
 
       const cx = width * 0.5;
@@ -433,16 +461,6 @@ export function HalftoneLogo3DCanvas({
       const lx = -0.35;
       const ly = 0.78;
       const lz = 0.52;
-
-      const projectedDots: Array<{
-        sx: number;
-        sy: number;
-        z: number;
-        radius: number;
-        alpha: number;
-        rgb: [number, number, number];
-        highlighted: boolean;
-      }> = [];
 
       for (let i = 0; i < points.length; i += 1) {
         const p = points[i];
@@ -485,15 +503,14 @@ export function HalftoneLogo3DCanvas({
         );
         const alpha = dimmed ? rawAlpha * 0.45 : highlighted ? 1 : rawAlpha;
 
-        projectedDots.push({
-          sx,
-          sy,
-          z: z2,
-          radius,
-          alpha,
-          rgb: p.colorRgb,
-          highlighted,
-        });
+        const slot = projectedDots[i];
+        slot.sx = sx;
+        slot.sy = sy;
+        slot.z = z2;
+        slot.radius = radius;
+        slot.alpha = alpha;
+        slot.rgb = p.colorRgb;
+        slot.highlighted = highlighted;
       }
 
       projectedDots.sort((a, b) => a.z - b.z);

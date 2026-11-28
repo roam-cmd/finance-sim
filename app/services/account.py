@@ -70,6 +70,9 @@ def update_account(
 ):
     account = get_account(session, account_id)
 
+    if not account:
+        raise AppError("Account not found", 404)
+
     if current_id.id != account_id:
         raise AppError("Not Authorized", status_code=403)
 

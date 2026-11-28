@@ -7,6 +7,7 @@ export interface AuthContextValue {
   login: (username: string, password: string) => Promise<void>;
   register: (payload: AccountCreate) => Promise<void>;
   logout: () => Promise<void>;
+  markTutorialSeen: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

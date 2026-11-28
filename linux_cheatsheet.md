@@ -306,6 +306,9 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `uv run alembic downgrade -1`
   - **Meaning:** Reverts the most recently applied Alembic migration by one step.
   - **Use Case:** Rolling back a faulty schema change cleanly.
+- `select(WalletTable).where(WalletTable.account_id == user_id).with_for_update()` *(SQLModel / PostgreSQL `SELECT ... FOR UPDATE`)*
+  - **Meaning:** Places a PostgreSQL row-level exclusive lock on the matched row for the duration of the current transaction until `session.commit()` or rollback.
+  - **Use Case:** Preventing double-spend TOCTOU race conditions when checking and deducting a user's `WalletTable.balance` in `POST /store/purchase` or `POST /wallet/transfer`.
 
 
 

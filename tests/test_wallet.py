@@ -35,7 +35,7 @@ def test_happy_path_transfer_funds():
 
     # Act
     response = client.post("/wallet/transfer", json=payload, headers=headers)
-    sender_wallet = client.get("/wallet/1", headers=headers)
+    sender_wallet = client.get("/wallet/me", headers=headers)
 
     # Assert
     assert response.status_code == 200
@@ -51,7 +51,7 @@ def test_happy_path_transfer_funds():
 
     # Act Post test
     response2 = client.post("/wallet/transfer", json=payload, headers=headers)
-    recipient_wallet = client.get("/wallet/2", headers=headers)
+    recipient_wallet = client.get("/wallet/me", headers=headers)
 
     # Assert Post test
     assert response2.status_code == 200

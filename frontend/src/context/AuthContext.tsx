@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { setUnauthorizedHandler } from '../api/client';
 import { authApi } from '../api/endpoints';
 import type { AccountCreate, AccountResponse } from '../types/account';
+import { setHasSeenTutorial } from '../utils/storage';
 import { AuthContext } from './useAuth';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -59,8 +60,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const markTutorialSeen = useCallback(async () => {
+    const updated = await authApi.markTutorialSeen();
+    setUser(updated);
+    setHasSeenTutorial();
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, isLoading, login, register, logout, markTutorialSeen }}
+    >
       {children}
     </AuthContext.Provider>
   );

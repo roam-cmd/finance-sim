@@ -46,16 +46,8 @@ def get_all_wallet(
     return wallets
 
 
-@router.get(
-    "/{account_id}", response_model=WalletResponse, status_code=status.HTTP_200_OK
-)
+@router.get("/me", response_model=WalletResponse, status_code=status.HTTP_200_OK)
 @limiter.limit("10/minute")
-def get_wallet(
-    request: Request,
-    account_id: int,
-    session: Session = Depends(get_session),
-    current_user: AccountTable = Depends(get_current_user),
-):
-    wallet = wallet_services.get_wallet_by_account_id(session, account_id)
+def get_my_wallet(request: Request, session: Session = Depends(get_session), current_user: AccountTable = Depends(get_current_user)):
+    return wallet_services.get_wallet_by_account_id(session, current_user.id)
 
-    return wallet

@@ -3,6 +3,7 @@ const TUTORIAL_SEEN_KEY = 'nine_wards_seen_tutorial';
 const LEGACY_TUTORIAL_SEEN_KEY = 'assay_coin_seen_tutorial';
 const THEME_KEY = 'nine_wards_theme';
 const LEGACY_THEME_KEY = 'assay_coin_theme';
+const SOUND_KEY = 'nine_wards_sound';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -66,6 +67,22 @@ export function getStoredTheme(): ThemeMode {
 export function setStoredTheme(theme: ThemeMode): void {
   try {
     window.localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
+}
+
+export function getSoundEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function setSoundEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(SOUND_KEY, enabled ? 'true' : 'false');
   } catch {
     // Ignore storage errors in restricted browsing contexts
   }

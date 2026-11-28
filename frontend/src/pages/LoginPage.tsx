@@ -42,6 +42,8 @@ export function LoginPage() {
   const [registerEmail, setRegisterEmail] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,16 @@ export function LoginPage() {
   function flipTo(registerSide: boolean) {
     setIsFlipped(registerSide);
     setError(null);
+    setLoginUsername('');
+    setLoginPassword('');
+    setShowLoginPassword(false);
+    setUsername('');
+    setAge('22');
+    setRegisterEmail('');
+    setRegisterPassword('');
+    setShowRegisterPassword(false);
+    setConfirmPassword('');
+    setShowConfirmPassword(false);
   }
 
   function handleCardSurfaceClick(
@@ -70,10 +82,21 @@ export function LoginPage() {
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+
+    const trimmedUser = loginUsername.trim();
+    if (!trimmedUser) {
+      setError('Please enter your username.');
+      return;
+    }
+    if (!loginPassword) {
+      setError('Please enter your password.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      await login(loginUsername.trim(), loginPassword);
+      await login(trimmedUser, loginPassword);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.detail);
@@ -89,17 +112,39 @@ export function LoginPage() {
     event.preventDefault();
     setError(null);
 
+    const trimmedUsername = username.trim();
+    const trimmedEmail = registerEmail.trim();
+    if (trimmedUsername.length < 2) {
+      setError('Username must be at least 2 characters.');
+      return;
+    }
+
     const parsedAge = Number.parseInt(age, 10);
     if (!Number.isFinite(parsedAge) || parsedAge < 13 || parsedAge > 120) {
       setError('Please select a valid age between 13 and 120.');
       return;
     }
 
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    if (registerPassword.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (registerPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await register({
-        username: username.trim(),
-        email: registerEmail.trim(),
+        username: trimmedUsername,
+        email: trimmedEmail,
         age: parsedAge,
         password: registerPassword,
       });
@@ -152,7 +197,7 @@ export function LoginPage() {
         {/* 3D Flip Card */}
         <div className="perspective-1200">
           <div
-            className={`relative w-full min-h-[460px] preserve-3d transition-transform duration-700 ease-out ${
+            className={`relative w-full min-h-[540px] preserve-3d transition-transform duration-700 ease-out ${
               isFlipped ? 'rotate-y-180' : ''
             }`}
           >
@@ -184,7 +229,7 @@ export function LoginPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                   <div>
                     <label
                       htmlFor="login-username"
@@ -295,7 +340,7 @@ export function LoginPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                <form noValidate onSubmit={handleRegisterSubmit} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2">
                       <label
@@ -394,6 +439,49 @@ export function LoginPage() {
                         className="absolute inset-y-0 right-0 px-3 text-muted hover:text-brass transition-colors cursor-pointer"
                       >
                         {showRegisterPassword ? (
+                          <EyeOff className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-muted mt-1">
+                      Min 8 chars · 1 uppercase · 1 number · 1 symbol
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-confirm-password"
+                      className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1"
+                    >
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="reg-confirm-password"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        required
+                        minLength={8}
+                        tabIndex={isFlipped ? 0 : -1}
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Re-enter password"
+                        className="w-full bg-canvas border halftone-border border-cream/25 pl-3 pr-10 py-2 text-sm text-cream placeholder:text-muted/50 focus:outline-none focus:border-brass"
+                      />
+                      <button
+                        type="button"
+                        tabIndex={isFlipped ? 0 : -1}
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        aria-label={
+                          showConfirmPassword
+                            ? 'Hide confirm password'
+                            : 'Show confirm password'
+                        }
+                        className="absolute inset-y-0 right-0 px-3 text-muted hover:text-brass transition-colors cursor-pointer"
+                      >
+                        {showConfirmPassword ? (
                           <EyeOff className="w-4 h-4" aria-hidden="true" />
                         ) : (
                           <Eye className="w-4 h-4" aria-hidden="true" />

@@ -13,7 +13,6 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { authApi } from '../api/endpoints';
 import { setHasSeenTutorial } from '../utils/storage';
 
 interface TutorialModalProps {
@@ -25,10 +24,10 @@ const TUTORIAL_STEPS = [
     eyebrow: 'Step 1 of 4 · The 9×9 City',
     title: 'Nine Financial Districts',
     icon: Landmark,
-    body: 'Nine Wards takes place across a 9×9 city divided into nine 3×3 districts—from University and Bank to Market, Slums, and Investment.',
+    body: 'Nine Wards takes place across a 9×9 city divided into nine 3×3 districts—each match spawns you in a random safe starting ward.',
     bullets: [
       'The center tile of each 3×3 sector is an unsteppable District Monument. Hover or focus it to preview that district’s financial theme.',
-      'Perimeter tiles marked with a sealed envelope hold random district events—positive opportunities, costly hazards, or trade-offs.',
+      'Perimeter tiles marked with a sealed envelope hold random district events—and fresh events replenish across the city every 5 rounds.',
     ],
   },
   {
@@ -240,9 +239,6 @@ export function TutorialModal({ onClose }: TutorialModalProps) {
 
   function finishAndClose() {
     setHasSeenTutorial();
-    authApi.markTutorialSeen().catch(() => {
-      // Safe fallback if backend endpoint is not yet deployed
-    });
     onClose();
   }
 
