@@ -94,6 +94,7 @@ export async function apiFetch<T>(
     body,
     headers,
     credentials: 'include',
+    cache: 'no-store',
   });
 
   const isAuthEndpoint =

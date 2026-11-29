@@ -42,6 +42,12 @@ import {
   playPawnMove,
   playTeleportAscend,
 } from '../../utils/sound';
+import {
+  getStoredViewMode,
+  getWardLabelsEnabled,
+  setStoredViewMode,
+  setWardLabelsEnabled,
+} from '../../utils/storage';
 import { PersonaPawnSvg } from '../PersonaPawnSvg';
 import { DistrictMonument3D } from './DistrictMonument3D';
 import { DistrictMonumentIcon } from './DistrictMonumentIcon';
@@ -56,6 +62,7 @@ interface GameBoardProps {
   thinkingPlayerId?: number | null;
   canMove: boolean;
   isBusy: boolean;
+  isFreshMatch?: boolean;
   replenishedTileKeys?: ReadonlySet<string>;
   guidedTargetKey?: string | null;
   eventFlashTile?: {
@@ -510,6 +517,7 @@ export function GameBoard({
   focusedPlayerId = null,
   thinkingPlayerId = null,
   canMove,
+  isFreshMatch = true,
   replenishedTileKeys,
   guidedTargetKey = null,
   eventFlashTile = null,
@@ -518,10 +526,16 @@ export function GameBoard({
   const [hoveredTile, setHoveredTile] = useState<Tile | null>(null);
   const [monumentKey, setMonumentKey] = useState<string | null>(null);
 
-  // 3D Isometric Camera & Follow-Cam state
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  // 3D Isometric Camera & Follow-Cam state (persisted across reloads)
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>(() =>
+    getStoredViewMode(),
+  );
   const [cameraMode, setCameraMode] = useState<'follow' | 'overview'>('follow');
-  const [showWardLabels, setShowWardLabels] = useState(true);
+  const [showWardLabels, setShowWardLabels] = useState<boolean>(() =>
+    getWardLabelsEnabled(),
+  );
+  const isFreshMatchRef = useRef(isFreshMatch);
+  isFreshMatchRef.current = isFreshMatch;
   const [rotX, setRotX] = useState(DEFAULT_CAMERA.rotX);
   const [rotZ, setRotZ] = useState(DEFAULT_CAMERA.rotZ);
   const [zoom, setZoom] = useState(DEFAULT_CAMERA.followZoom);
@@ -792,8 +806,9 @@ export function GameBoard({
       '(prefers-reduced-motion: reduce)',
     ).matches;
 
-    if (prefersReducedMotion) {
+    if (!isFreshMatchRef.current || prefersReducedMotion) {
       setHiddenForIntroIds(new Set());
+      setShowSpawnCallouts(false);
       return;
     }
 
@@ -1220,7 +1235,11 @@ export function GameBoard({
             type="button"
             onClick={() => {
               playCameraTick();
-              setViewMode((m) => (m === '3d' ? '2d' : '3d'));
+              setViewMode((m) => {
+                const next = m === '3d' ? '2d' : '3d';
+                setStoredViewMode(next);
+                return next;
+              });
             }}
             className="halftone-btn px-2.5 py-1 border halftone-border border-brass/60 bg-canvas/80 text-[11px] font-semibold uppercase tracking-wider text-brass hover:bg-brass/15 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
@@ -1279,7 +1298,11 @@ export function GameBoard({
                 type="button"
                 onClick={() => {
                   playCameraTick();
-                  setShowWardLabels((v) => !v);
+                  setShowWardLabels((v) => {
+                    const next = !v;
+                    setWardLabelsEnabled(next);
+                    return next;
+                  });
                 }}
                 aria-pressed={showWardLabels}
                 title="Toggle floating 3D ward signs"

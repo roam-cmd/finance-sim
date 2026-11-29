@@ -201,7 +201,7 @@ export function LobbyPage() {
         total_players: totalPlayers,
       });
       setLastGameId(game.id);
-      navigate(`/game/${game.id}`, { state: { initialGame: game } });
+      navigate(`/game/${game.id}`);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 403) {

@@ -4,8 +4,11 @@ const LEGACY_TUTORIAL_SEEN_KEY = 'assay_coin_seen_tutorial';
 const THEME_KEY = 'nine_wards_theme';
 const LEGACY_THEME_KEY = 'assay_coin_theme';
 const SOUND_KEY = 'nine_wards_sound';
+const VIEW_MODE_KEY = 'nine_wards_view_mode';
+const WARD_LABELS_KEY = 'nine_wards_ward_labels';
 
 export type ThemeMode = 'dark' | 'light';
+export type BoardViewMode = '3d' | '2d';
 
 export function getLastGameId(): number | null {
   try {
@@ -83,6 +86,38 @@ export function getSoundEnabled(): boolean {
 export function setSoundEnabled(enabled: boolean): void {
   try {
     window.localStorage.setItem(SOUND_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
+}
+
+export function getStoredViewMode(): BoardViewMode {
+  try {
+    return window.localStorage.getItem(VIEW_MODE_KEY) === '2d' ? '2d' : '3d';
+  } catch {
+    return '3d';
+  }
+}
+
+export function setStoredViewMode(mode: BoardViewMode): void {
+  try {
+    window.localStorage.setItem(VIEW_MODE_KEY, mode);
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
+}
+
+export function getWardLabelsEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(WARD_LABELS_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function setWardLabelsEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(WARD_LABELS_KEY, enabled ? 'true' : 'false');
   } catch {
     // Ignore storage errors in restricted browsing contexts
   }

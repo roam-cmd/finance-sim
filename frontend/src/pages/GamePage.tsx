@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Award,
@@ -63,10 +63,6 @@ import {
   setSoundEnabled,
 } from '../utils/storage';
 
-interface LocationState {
-  initialGame?: GameSessionResponse;
-}
-
 function estimateMoveAnimMs(
   fromX: number,
   fromY: number,
@@ -93,19 +89,11 @@ export function GamePage() {
   const { id } = useParams<{ id: string }>();
   const gameId = Number.parseInt(id ?? '', 10);
   const navigate = useNavigate();
-  const location = useLocation();
   const { user, markTutorialSeen } = useAuth();
-  const initialState = (location.state as LocationState | null)?.initialGame;
 
-  const [game, setGame] = useState<GameSessionResponse | null>(() =>
-    initialState && initialState.id === gameId ? initialState : null,
-  );
-  const [displayPlayers, setDisplayPlayers] = useState<Player[]>(() =>
-    initialState && initialState.id === gameId ? initialState.players : [],
-  );
-  const [loading, setLoading] = useState<boolean>(
-    !(initialState && initialState.id === gameId),
-  );
+  const [game, setGame] = useState<GameSessionResponse | null>(null);
+  const [displayPlayers, setDisplayPlayers] = useState<Player[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastAction, setLastAction] = useState<PlayerActionResponse | null>(
@@ -173,6 +161,10 @@ export function GamePage() {
       return;
     }
 
+    clearAnimTimers();
+    setIsBusy(false);
+    setBotThinkingPlayerId(null);
+    setFocusedPlayerId(null);
     setError(null);
     setLoading(true);
     try {
@@ -181,9 +173,14 @@ export function GamePage() {
       setDisplayPlayers(data.players);
       if (data.status === 'active') {
         setLastGameId(data.id);
+      } else {
+        clearLastGameId();
       }
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.status === 404 || err.status === 403) {
+          clearLastGameId();
+        }
         setError(err.detail);
       } else {
         setError('Unable to load match state.');
@@ -191,15 +188,19 @@ export function GamePage() {
     } finally {
       setLoading(false);
     }
-  }, [gameId]);
+  }, [clearAnimTimers, gameId]);
 
   useEffect(() => {
-    if (initialState && initialState.id === gameId) {
-      setLastGameId(initialState.id);
-      return;
-    }
+    setLastAction(null);
+    setShowLessonModal(false);
+    setBotRecaps([]);
+    setStageBanner(null);
+    setReplenishedTileKeys(new Set());
+    setEventFlashTile(null);
+    setShowQuitConfirm(false);
+    setError(null);
     void fetchGame();
-  }, [fetchGame, gameId, initialState]);
+  }, [fetchGame, gameId]);
 
   const tileMap = useMemo(
     () => (game ? buildTileMap(game.board) : new Map()),
@@ -741,11 +742,34 @@ export function GamePage() {
             thinkingPlayerId={activeThinkingPlayerId}
             canMove={canMove}
             isBusy={isBusy}
+            isFreshMatch={game.current_round === 1 && !hasMoved}
             replenishedTileKeys={replenishedTileKeys}
             eventFlashTile={eventFlashTile}
             onSelectTile={stableOnSelectTile}
           />
         </div>
+
+        {game.status === 'abandoned' && (
+          <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-md">
+            <div className="halftone-panel backdrop-blur-sm border-2 halftone-border border-crimson/65 px-4 py-3 flex items-center justify-between gap-3 shadow-xl">
+              <div className="text-xs">
+                <p className="font-dots text-[10px] font-bold uppercase tracking-[0.16em] text-crimson">
+                  Match Abandoned
+                </p>
+                <p className="text-cream/90 mt-0.5">
+                  This match has been closed and can no longer be played.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleReturnToLobby}
+                className="halftone-btn shrink-0 px-3 py-2 bg-primary border border-brass text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors cursor-pointer"
+              >
+                Return to Hub
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Unified Bottom-Center Turn Control Dock */}
         {game.status === 'active' &&
