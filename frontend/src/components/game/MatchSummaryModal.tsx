@@ -55,6 +55,13 @@ export function MatchSummaryModal({
             </span>{' '}
             / {game.max_rounds} rounds
           </p>
+          {game.status === 'completed' && (
+            <p className="money inline-block mt-2.5 px-3 py-1 border halftone-border border-emerald-accent/55 bg-emerald-deep/20 text-xs font-semibold text-emerald-accent">
+              {humanWon
+                ? '+$500.00 Winner Payout Credited to Wallet'
+                : '+$100.00 Participation Reward Credited to Wallet'}
+            </p>
+          )}
         </div>
 
         <div className="overflow-x-auto mb-6">

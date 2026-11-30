@@ -42,6 +42,16 @@ def get_owned_personas(
     return account_services.get_owned_personas(session, current_user.id, current_user)
 
 
+@router.patch("/me/tutorial", response_model=AccountResponse, status_code=status.HTTP_200_OK)
+@limiter.limit("5/minute")
+def change_seen_tutorial_status(
+    request: Request, 
+    session: Session = Depends(get_session), 
+    current_user: AccountTable = Depends(get_current_user)
+):
+    return account_services.change_seen_tutorial_status(session, current_user)
+
+
 @router.get(
     "/{account_id}",
     response_model=AccountResponse,
@@ -102,3 +112,4 @@ def delete_account(
     current_user: AccountTable = Depends(get_current_user),
 ):
     account_services.delete_account(session, account_id, current_user)
+

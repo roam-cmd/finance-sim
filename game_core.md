@@ -61,10 +61,15 @@ A fundamental design boundary separates persistent user meta-progression from se
 
 - **Coordinate System:** A 2D Cartesian grid spanning 9×9 tiles:
   $$x \in [0, 8], \quad y \in [0, 8] \quad \implies \quad 81 \text{ total tiles}$$
-- **Movement Rules (Free Movement):** Unlike Monopoly or traditional track-based roll-and-move games, players have **free-directional movement** up to 2 squares per turn:
-  $$\max(|\Delta x|, |\Delta y|) \le 2 \quad \text{(Chebyshev Distance)}$$
-  $$\Delta x \ne 0 \quad \text{or} \quad \Delta y \ne 0 \quad \text{(Stationary turns prohibited)}$$
-  Players choose their path to strategically target or avoid specific financial districts, eliminating roll-and-move luck in favor of deliberate financial risk planning.
+- **Movement Rules (1-Step Free-Directional Movement):** Unlike Monopoly or traditional track-based roll-and-move games, players have **free-directional 1-step movement** into any of the 8 surrounding tiles (including diagonals):
+  $$\max(|\Delta x|, |\Delta y|) = 1 \quad \text{(1-Step Chebyshev Distance)}$$
+  Players choose their path one deliberate step at a time to route around unsteppable District Monuments and scout adjacent financial events, eliminating roll-and-move luck in favor of tactical risk planning.
+
+- **Random Safe-Tile District Spawning (`spawn_helper`):**
+  At match creation (`POST /games`), each participant (human and AI bots) is assigned a **distinct random district** via `random.sample(list(DistrictTypes), k=total_players)` and placed on a **random safe perimeter tile** (`not is_landmark and not has_event`) within that district. This prevents opening-turn clustering at `(0, 0)` and gives every match a fresh geographic opening.
+
+- **Server-Side Fog-of-War (`mask_board_for_player`):**
+  Event tiles display their presence (`has_event = True`) across the entire 9×9 board, but the server masks `event_type = None` for every tile outside the human player's 1-step Chebyshev range ($\max(|\Delta x|, |\Delta y|) > 1$) before serializing `GameSessionResponse.board`. Tiles within 1 step reveal their `event_type` so the player can scout adjacent Opportunities, Hazards, and Trade-Offs without being able to inspect distant events in DevTools.
 
 - **3×3 Macro-District Topology & Unsteppable Landmark Hubs:**
   Each of the 9 districts spans a 3×3 square block ($9$ tiles per district $\times 9$ districts $= 81$ total tiles):
@@ -104,12 +109,12 @@ y=8 ║  [ · ]     [ ⭐ ]    [ · ]   ║  [ · ]     [ · ]     [ ⭐ ]  ║ 
 | **`[ ⭐ ]`** | **Event Encounter Tile** | `has_event = True`<br>Stepping here triggers a financial event (expense, loan, side hustle, etc.) + **Explanation Panel**. | Distinct colored badge / glow or interactive building icon. |
 | **`[ · ]`** | **Transit Street Tile** | `has_event = False`, `event = None`<br>Safe passage; player moves without financial trigger. | Paved street / walkway tile. |
 
-- **Procedural Seeded Board Generation (Approach B):**
-  Instead of persisting 81 relational database rows per game, the board is generated deterministically in-memory using the session ID as the pseudorandom seed:
-  $$\text{Seed} = \text{GameSession.id} \implies \text{rng} = \text{random.Random}(\text{seed})$$
-  - **Dynamic Event Distribution:** For each district, the engine samples a variable subset of events (e.g., 2 to 4 events chosen from the district's event pool).
-  - **Spatial Placement:** These chosen events are randomly distributed among the 8 perimeter tiles of that district's 3×3 sector. The remaining perimeter tiles remain safe transit streets (`has_event = False`, `event = None`).
-  - **100% Reproducibility & Zero DB Overhead:** Because pseudorandom sequences are pure functions of their seed, `generate_board(game.id)` yields the exact same board across all turns, reloads, and replays without writing extra rows to PostgreSQL.
+- **Procedural Seeded Board Generation & 5-Round Epoch Replenishment:**
+  Instead of persisting 81 relational database rows per game, the board is generated deterministically in-memory using the session ID and a **5-round epoch** as the pseudorandom seed:
+  $$\text{epoch} = \lfloor (\text{current\_round} - 1) / 5 \rfloor, \quad \text{Seed} = \text{GameSession.id} + \text{epoch} \times 10000$$
+  - **Dynamic Event Distribution:** For each district, `generate_board(seed, consumed_tiles)` samples 2 to 4 events from `DISTRICT_EVENT_POOLS` and distributes them among the 8 perimeter tiles.
+  - **Event Consumption (`consumed_tiles`):** Whenever a player or bot triggers an event at `(x, y)`, `"x,y"` is appended to `GameSession.consumed_tiles` (JSON column). Subsequent calls to `generate_board()` suppress consumed coordinates (`has_event = False`, `event_type = None`).
+  - **5-Round Replenishment:** Upon entering Round 6, 11, and 16 (`(current_round - 1) % 5 == 0`), `consumed_tiles` resets to `[]` and the incremented `epoch` populates fresh event tiles across all 9 districts so 20-round matches never run dry.
 
 - **Persona Eligibility & Asymmetric Event Interaction:**
   Not all financial events apply uniformly to every persona. The event resolution engine applies two layers of filtering:
@@ -189,7 +194,9 @@ Every tile event in the Finance Simulator pairs a gameplay mechanic with an **Ex
   - `id: int` (Primary Key)
   - `username: str` (Unique)
   - `email: str` (Unique)
+  - `age: int`
   - `hashed_password: str`
+  - `has_seen_tutorial: bool` (Default: `False`, synced via `PATCH /user/me/tutorial`)
 - **`WalletTable`**:
   - `id: int` (Primary Key)
   - `account_id: int` (Foreign Key $\to$ `accounttable.id`)
@@ -209,6 +216,8 @@ Every tile event in the Finance Simulator pairs a gameplay mechanic with an **Ex
   - `current_round: int` (Default: `1`)
   - `max_rounds: int` (Default: `20`)
   - `current_player_index: int` (Turn tracker: `0` to $N-1$)
+  - `has_moved: bool` (Default: `False`, enforces one move per turn before `/advance`)
+  - `consumed_tiles: list[str]` (JSON column, default `[]`, tracks triggered `"x,y"` event tiles within the current 5-round epoch)
   - `winner_id: int | None` (Plain integer reference to winning `player.id`; avoids circular DDL foreign key constraints)
   - `created_at: datetime`
 - **`Player`**:
@@ -234,10 +243,11 @@ Every tile event in the Finance Simulator pairs a gameplay mechanic with an **Ex
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/games` | Creates a new session, assigns personas to players, seeds 9×9 district layout. |
-| `GET` | `/games/{id}` | Fetches full board state, player positions, round number, and turn indicators. |
-| `POST` | `/games/{id}/actions` | Submits a player move $(\Delta x, \Delta y \le 2)$, triggers tile event, returns state + explanation panel. |
-| `POST` | `/games/{id}/advance` | Closes active player turn, advances player index or round counter, triggers periodic interest/salary, checks win condition. |
+| `POST` | `/games` | Creates a new session, assigns personas, spawns players in distinct random districts on safe tiles, seeds 9×9 district layout with Fog-of-War masking. |
+| `GET` | `/games/{id}` | Fetches masked board state, player positions, round number, and turn indicators. |
+| `POST` | `/games/{id}/actions` | Submits a 1-step player move ($\max(|\Delta x|, |\Delta y|) = 1$), triggers and consumes tile event, returns state + explanation panel. |
+| `POST` | `/games/{id}/advance` | Closes active player turn, advances player index or round counter, triggers periodic interest/salary, replenishes board every 5 rounds, executes AI bots, checks win condition. |
+| `POST` | `/games/{id}/quit` | Abandons an active match (`status = ABANDONED`) for an authorized participant. |
 
 ### Two-Phase Turn Execution Lifecycle (`POST /actions` $\to$ `POST /advance`)
 Each player turn is intentionally split into two decoupled phases rather than a single monolithic move call:
@@ -302,3 +312,19 @@ Each player turn is intentionally split into two decoupled phases rather than a 
 - **Context:** Combining board movement, tile event triggers, periodic income/interest settlement, and turn rotation into one endpoint prevents the UI from pausing on the educational `ExplanationPanel` and blocks future multi-action turns (e.g., move $\to$ accept loan $\to$ pay debt).
 - **Decision:** Decouple each turn into an interactive Action Phase (`POST /games/{id}/actions`) that owns spatial/event state and an explicit Settlement Phase (`POST /games/{id}/advance`) that owns temporal/lifecycle state following the **Compute $\to$ Derive $\to$ Evaluate $\to$ Transition** pipeline.
 - **Consequences:** Gives players breathing room to read educational lessons, supports multi-action extensibility, isolates accounting bugs from movement bugs, and ensures clean mid-turn crash recovery via `GET /games/{id}`.
+
+
+### ADR-009: 1-Step Chebyshev Movement & Server-Side Fog-of-War (`mask_board_for_player`)
+- **Context:** 2-step movement let players cross districts too quickly, while hiding all event types made stepping onto tiles feel like blind luck.
+- **Decision:** Restrict movement to strictly 1 step ($\max(|\Delta x|, |\Delta y|) = 1$, 8 surrounding tiles excluding District Monuments) and mask `Tile.event_type = None` on the server for all tiles at Chebyshev distance $> 1$ from the human player while revealing `event_type` for adjacent tiles.
+- **Consequences:** Turns movement into tactical short-range scouting while preventing DevTools snooping of distant event tiles.
+
+### ADR-010: Zero-Table Event Consumption & 5-Round Epoch Replenishment
+- **Context:** Static event tiles allowed players to farm the same positive tile repeatedly, while permanently depleting tiles without replenishment left late rounds empty.
+- **Decision:** Store consumed coordinates in `GameSession.consumed_tiles` (JSON column) and derive the board seed from `game.id + ((current_round - 1) // 5) * 10000`, resetting `consumed_tiles = []` upon entering Rounds 6, 11, and 16.
+- **Consequences:** Preserves zero-table procedural board generation while preventing infinite tile farming and keeping all 20 rounds lively.
+
+### ADR-011: Distinct Random District Safe-Tile Spawning (`spawn_helper`)
+- **Context:** Spawning all players at `(0, 0)` caused visual overlap and identical opening routes every match.
+- **Decision:** Sample `k = total_players` unique districts from `DistrictTypes` at game creation and place each player on a random safe perimeter tile (`not is_landmark and not has_event`).
+- **Consequences:** Eliminates starting-tile congestion and creates varied opening-round routing decisions across matches.

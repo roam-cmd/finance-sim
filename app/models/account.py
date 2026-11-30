@@ -7,3 +7,4 @@ class AccountTable(SQLModel, table=True):
     email: str
     age: int
     hashed_password: str
+    has_seen_tutorial: bool = Field(default=False)

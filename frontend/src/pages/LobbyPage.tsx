@@ -1,27 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  Coins,
   HelpCircle,
   Lock,
   LogOut,
   Play,
+  PlayCircle,
   RotateCcw,
   ShoppingBag,
   Sparkles,
   Users,
 } from 'lucide-react';
 import { ApiError } from '../api/client';
-import { authApi, gameApi } from '../api/endpoints';
+import { authApi, gameApi, storeApi, walletApi } from '../api/endpoints';
 import { NineWardsLogo } from '../components/NineWardsLogo';
 import { PersonaPawnSvg } from '../components/PersonaPawnSvg';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
+
+const InteractiveTutorialOverlay = lazy(() =>
+  import('../components/game/InteractiveTutorialOverlay').then((m) => ({
+    default: m.InteractiveTutorialOverlay,
+  })),
+);
 import { PERSONA_METADATA } from '../constants/gameData';
 import { useAuth } from '../context/useAuth';
 import type { PersonaType } from '../types/game';
+import type { StoreItemResponse } from '../types/store';
 import { formatCurrency } from '../utils/format';
 import {
   clearLastGameId,
@@ -39,11 +48,13 @@ const PERSONA_ORDER: PersonaType[] = [
 ];
 
 export function LobbyPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, markTutorialSeen } = useAuth();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<HubTab>('play');
   const [showTutorial, setShowTutorial] = useState(false);
+  const [replayInteractiveTour, setReplayInteractiveTour] = useState(false);
+  const mustRunTutorial = user !== null && !user.has_seen_tutorial;
   const [profileOpen, setProfileOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -77,11 +88,16 @@ export function LobbyPage() {
   const [selectedPersona, setSelectedPersona] =
     useState<PersonaType>('fresh_graduate');
   const [totalPlayers, setTotalPlayers] = useState<number>(2);
-  const [lastGameId, setLastGameIdState] = useState<number | null>(() =>
-    getLastGameId(),
-  );
+  const [lastGameId, setLastGameIdState] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const [storeItems, setStoreItems] = useState<StoreItemResponse[]>([]);
+  const [storeLoading, setStoreLoading] = useState(true);
+  const [purchasingPersona, setPurchasingPersona] =
+    useState<PersonaType | null>(null);
+  const [storeMessage, setStoreMessage] = useState<string | null>(null);
+  const [storeError, setStoreError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -108,11 +124,111 @@ export function LobbyPage() {
         if (active) setPersonasLoading(false);
       });
 
+    storeApi
+      .getCatalog()
+      .then((catalog) => {
+        if (!active) return;
+        setWalletBalance(catalog.balance);
+        setStoreItems(catalog.items);
+      })
+      .catch(() => {
+        walletApi
+          .getMyWallet()
+          .then((w) => {
+            if (active) setWalletBalance(w.balance);
+          })
+          .catch(() => {
+            // Wallet endpoint optional if unavailable
+          });
+      })
+      .finally(() => {
+        if (active) setStoreLoading(false);
+      });
+
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const accountId = user?.id ?? null;
+    if (accountId === null) {
+      setLastGameIdState(null);
+      return;
+    }
+
+    const candidateId = getLastGameId(accountId);
+    if (candidateId === null) {
+      setLastGameIdState(null);
+      return;
+    }
+
+    let active = true;
+    gameApi
+      .getGame(candidateId)
+      .then((game) => {
+        if (!active) return;
+        const isParticipant = game.players.some(
+          (p) => p.account_id === accountId,
+        );
+        if (game.status === 'active' && isParticipant) {
+          setLastGameIdState(game.id);
+        } else {
+          clearLastGameId(accountId);
+          setLastGameIdState(null);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+          clearLastGameId(accountId);
+        }
+        setLastGameIdState(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  async function handlePurchasePersona(persona: PersonaType) {
+    setStoreError(null);
+    setStoreMessage(null);
+    setPurchasingPersona(persona);
+
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `store-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    try {
+      const res = await storeApi.purchasePersona(
+        { persona_to_buy: persona },
+        idempotencyKey,
+      );
+      setWalletBalance(res.new_balance);
+      setStoreItems((prev) =>
+        prev.map((item) =>
+          item.persona === res.bought_persona ? { ...item, owned: true } : item,
+        ),
+      );
+      setOwnedPersonas((prev) =>
+        prev.includes(res.bought_persona) ? prev : [...prev, res.bought_persona],
+      );
+      setStoreMessage(
+        `${PERSONA_METADATA[res.bought_persona].name} unlocked for ${formatCurrency(res.amount)}!`,
+      );
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setStoreError(err.detail);
+      } else {
+        setStoreError('Purchase failed. Please try again.');
+      }
+    } finally {
+      setPurchasingPersona(null);
+    }
+  }
 
   async function handleStartMatch() {
     setError(null);
@@ -123,8 +239,10 @@ export function LobbyPage() {
         persona: selectedPersona,
         total_players: totalPlayers,
       });
-      setLastGameId(game.id);
-      navigate(`/game/${game.id}`, { state: { initialGame: game } });
+      if (user) {
+        setLastGameId(user.id, game.id);
+      }
+      navigate(`/game/${game.id}`);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 403) {
@@ -143,7 +261,7 @@ export function LobbyPage() {
   }
 
   function handleClearLastGame() {
-    clearLastGameId();
+    clearLastGameId(user?.id);
     setLastGameIdState(null);
   }
 
@@ -173,7 +291,28 @@ export function LobbyPage() {
           </Link>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {walletBalance !== null && (
+              <div
+                title="Persistent Wallet Balance (Outer Loop)"
+                className="px-2.5 py-1.5 border halftone-border border-brass/50 bg-canvas/80 flex items-center gap-1.5 text-xs"
+              >
+                <Coins className="w-3.5 h-3.5 text-brass" aria-hidden="true" />
+                <span className="money font-bold text-cream">
+                  {formatCurrency(walletBalance)}
+                </span>
+              </div>
+            )}
+
             <ThemeToggle />
+
+            <button
+              type="button"
+              onClick={() => setReplayInteractiveTour(true)}
+              className="halftone-btn px-3 py-2 border halftone-border border-brass/50 bg-surface-raised text-xs font-semibold uppercase tracking-wider text-brass hover:bg-brass/15 transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              Play Tour
+            </button>
 
             <button
               type="button"
@@ -661,81 +800,165 @@ export function LobbyPage() {
           </div>
         )}
 
-        {/* TAB 3: STORE (EMPTY PLACEHOLDER SECTION) */}
+        {/* TAB 3: LIVE EXCHANGE STORE */}
         {activeTab === 'store' && (
           <section
             aria-labelledby="store-heading"
-            className="bg-surface border border-cream/20 p-6 sm:p-8 space-y-6"
+            className="halftone-surface border-2 halftone-border border-cream/25 p-6 sm:p-8 space-y-6"
           >
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-cream/15 pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b halftone-border border-cream/20 pb-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brass">
-                  Outer Loop · Coming Soon
+                <p className="font-dots text-[11px] font-bold uppercase tracking-[0.2em] text-brass">
+                  Outer Loop · Persona Unlocks
                 </p>
                 <h2
                   id="store-heading"
-                  className="text-2xl font-semibold text-cream mt-1"
+                  className="text-2xl font-bold text-cream mt-1"
                 >
                   Nine Wards Exchange
                 </h2>
                 <p className="text-xs sm:text-sm text-muted mt-1 max-w-xl">
-                  Spend match winnings from your persistent Wallet to unlock new
-                  Financial Personas and tabletop Pawn Cosmetics. Store
-                  purchasing endpoints are slated for the next backend update.
+                  Spend match winnings from your persistent Wallet (+500 per
+                  win, +100 per completed match) to unlock new Financial
+                  Personas.
                 </p>
               </div>
-              <span className="money text-xs px-3 py-1.5 border border-brass/50 bg-brass/10 text-brass">
-                STORE OPENING SOON
-              </span>
+              <div className="px-3.5 py-2 border halftone-border border-brass/55 bg-canvas/80 text-right">
+                <p className="font-dots text-[10px] font-bold uppercase tracking-wider text-brass">
+                  Wallet Balance
+                </p>
+                <p className="money text-base font-bold text-cream mt-0.5">
+                  {walletBalance !== null
+                    ? formatCurrency(walletBalance)
+                    : storeLoading
+                      ? 'Loading…'
+                      : '—'}
+                </p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {(['freelancer', 'family', 'debt_survivor'] as PersonaType[]).map(
-                (personaId) => {
-                  const meta = PERSONA_METADATA[personaId];
-                  const isOwned = ownedPersonas.includes(personaId);
+            {storeMessage && (
+              <div
+                role="status"
+                className="border halftone-border border-emerald-accent/60 bg-emerald-deep/20 px-4 py-2.5 text-xs font-medium text-emerald-accent flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{storeMessage}</span>
+              </div>
+            )}
 
-                  return (
-                    <div
-                      key={personaId}
-                      className="border border-cream/15 bg-canvas/70 p-4 flex flex-col justify-between gap-4"
-                    >
-                      <div className="flex items-center gap-3">
-                        <PersonaPawnSvg
-                          persona={personaId}
-                          className="w-8 h-9 shrink-0"
-                        />
-                        <div>
-                          <p className="font-serif text-base font-semibold text-cream">
-                            {meta.name}
-                          </p>
-                          <p className="text-[11px] text-muted">
-                            Persona Unlock
-                          </p>
+            {storeError && (
+              <div
+                role="alert"
+                className="border halftone-border border-crimson/60 bg-crimson/15 px-4 py-2.5 text-xs font-medium text-crimson"
+              >
+                {storeError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {(storeItems.length > 0
+                ? storeItems
+                : (['freelancer', 'family', 'debt_survivor'] as PersonaType[]).map(
+                    (personaId) => ({
+                      persona: personaId,
+                      price:
+                        personaId === 'freelancer'
+                          ? 2500
+                          : personaId === 'debt_survivor'
+                            ? 3000
+                            : 4000,
+                      owned: ownedPersonas.includes(personaId),
+                    }),
+                  )
+              ).map((item) => {
+                const meta = PERSONA_METADATA[item.persona];
+                const isOwned =
+                  item.owned || ownedPersonas.includes(item.persona);
+                const canAfford =
+                  walletBalance !== null && walletBalance >= item.price;
+                const isBuyingThis = purchasingPersona === item.persona;
+
+                return (
+                  <div
+                    key={item.persona}
+                    className="border-2 halftone-border border-cream/20 bg-canvas/75 p-4 flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <div className="flex items-center gap-3">
+                          <PersonaPawnSvg
+                            persona={item.persona}
+                            className="w-8 h-9 shrink-0"
+                          />
+                          <div>
+                            <p className="font-dots text-base font-bold text-cream">
+                              {meta.name}
+                            </p>
+                            <p className="text-[11px] text-brass font-semibold">
+                              {meta.passiveTitle}
+                            </p>
+                          </div>
                         </div>
+                        <span className="money text-xs font-bold px-2 py-0.5 border halftone-border border-brass/50 bg-surface text-brass">
+                          {formatCurrency(item.price)}
+                        </span>
                       </div>
 
                       <p className="text-xs text-muted leading-relaxed">
                         {meta.passiveDescription}
                       </p>
+                    </div>
 
+                    {isOwned ? (
+                      <div className="w-full py-2 border halftone-border border-emerald-accent/50 bg-emerald-deep/20 text-xs font-semibold uppercase tracking-wider text-emerald-accent flex items-center justify-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        Unlocked
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        disabled
-                        className="w-full py-2 border border-cream/15 bg-surface text-xs font-semibold uppercase tracking-wider text-muted cursor-not-allowed"
+                        disabled={
+                          purchasingPersona !== null ||
+                          storeLoading ||
+                          !canAfford
+                        }
+                        onClick={() => void handlePurchasePersona(item.persona)}
+                        className="halftone-btn w-full py-2.5 px-3 bg-primary border border-primary-hover text-on-primary text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
-                        {isOwned ? 'Already Unlocked' : 'Coming Soon'}
+                        {isBuyingThis
+                          ? 'Unlocking…'
+                          : !canAfford && walletBalance !== null
+                            ? `Need ${formatCurrency(item.price - walletBalance)} More`
+                            : `Unlock · ${formatCurrency(item.price)}`}
                       </button>
-                    </div>
-                  );
-                },
-              )}
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}
       </main>
 
       {showTutorial && <TutorialModal onClose={() => setShowTutorial(false)} />}
+
+      {(mustRunTutorial || replayInteractiveTour) && (
+        <Suspense fallback={null}>
+          <InteractiveTutorialOverlay
+            mandatory={mustRunTutorial}
+            onComplete={async () => {
+              if (mustRunTutorial) {
+                await markTutorialSeen();
+              }
+              setReplayInteractiveTour(false);
+            }}
+            onExit={
+              mustRunTutorial ? undefined : () => setReplayInteractiveTour(false)
+            }
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

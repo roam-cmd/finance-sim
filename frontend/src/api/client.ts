@@ -37,8 +37,19 @@ async function parseErrorDetail(response: Response): Promise<string> {
     if (Array.isArray(data.detail) && data.detail.length > 0) {
       return data.detail
         .map((item) => {
+          const rawMsg = (item.msg ?? 'Invalid value').replace(
+            /^value error,\s*/i,
+            '',
+          );
           const field = item.loc?.slice(-1)[0];
-          return field ? `${String(field)}: ${item.msg ?? 'Invalid value'}` : item.msg ?? 'Validation error';
+          if (!field) return rawMsg;
+          const fieldStr = String(field);
+          if (rawMsg.toLowerCase().startsWith(fieldStr.toLowerCase())) {
+            return rawMsg;
+          }
+          const prettyField =
+            fieldStr.charAt(0).toUpperCase() + fieldStr.slice(1);
+          return `${prettyField}: ${rawMsg}`;
         })
         .join('; ');
     }
@@ -83,6 +94,7 @@ export async function apiFetch<T>(
     body,
     headers,
     credentials: 'include',
+    cache: 'no-store',
   });
 
   const isAuthEndpoint =

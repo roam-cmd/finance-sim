@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type MouseEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import { ApiError } from '../api/client';
 import { NineWardsLogo } from '../components/NineWardsLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { BackgroundPaths } from '../components/visuals/BackgroundPaths';
+import { FloatingPawnsBackground } from '../components/visuals/FloatingPawnsBackground';
 import { useAuth } from '../context/useAuth';
 
 function sanitizeNextPath(raw: string | null): string {
@@ -42,6 +43,8 @@ export function LoginPage() {
   const [registerEmail, setRegisterEmail] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,27 +56,36 @@ export function LoginPage() {
   function flipTo(registerSide: boolean) {
     setIsFlipped(registerSide);
     setError(null);
-  }
-
-  function handleCardSurfaceClick(
-    event: MouseEvent<HTMLElement>,
-    targetSide: boolean,
-  ) {
-    const target = event.target as HTMLElement | null;
-    if (!target) return;
-    if (target.closest('input, select, textarea, button, a, label')) {
-      return;
-    }
-    flipTo(targetSide);
+    setLoginUsername('');
+    setLoginPassword('');
+    setShowLoginPassword(false);
+    setUsername('');
+    setAge('22');
+    setRegisterEmail('');
+    setRegisterPassword('');
+    setShowRegisterPassword(false);
+    setConfirmPassword('');
+    setShowConfirmPassword(false);
   }
 
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+
+    const trimmedUser = loginUsername.trim();
+    if (!trimmedUser) {
+      setError('Please enter your username.');
+      return;
+    }
+    if (!loginPassword) {
+      setError('Please enter your password.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      await login(loginUsername.trim(), loginPassword);
+      await login(trimmedUser, loginPassword);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.detail);
@@ -89,17 +101,39 @@ export function LoginPage() {
     event.preventDefault();
     setError(null);
 
+    const trimmedUsername = username.trim();
+    const trimmedEmail = registerEmail.trim();
+    if (trimmedUsername.length < 2) {
+      setError('Username must be at least 2 characters.');
+      return;
+    }
+
     const parsedAge = Number.parseInt(age, 10);
     if (!Number.isFinite(parsedAge) || parsedAge < 13 || parsedAge > 120) {
       setError('Please select a valid age between 13 and 120.');
       return;
     }
 
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    if (registerPassword.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (registerPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await register({
-        username: username.trim(),
-        email: registerEmail.trim(),
+        username: trimmedUsername,
+        email: trimmedEmail,
         age: parsedAge,
         password: registerPassword,
       });
@@ -117,6 +151,7 @@ export function LoginPage() {
   return (
     <main className="relative min-h-screen bg-canvas bg-halftone-grain text-cream flex flex-col items-center justify-center px-4 py-10 overflow-hidden">
       <BackgroundPaths />
+      <FloatingPawnsBackground />
 
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-4 flex items-center justify-between gap-2">
@@ -152,7 +187,7 @@ export function LoginPage() {
         {/* 3D Flip Card */}
         <div className="perspective-1200">
           <div
-            className={`relative w-full min-h-[460px] preserve-3d transition-transform duration-700 ease-out ${
+            className={`relative w-full min-h-[540px] preserve-3d transition-transform duration-700 ease-out ${
               isFlipped ? 'rotate-y-180' : ''
             }`}
           >
@@ -160,9 +195,7 @@ export function LoginPage() {
             <section
               aria-label="Sign In"
               aria-hidden={isFlipped}
-              onClick={(e) => handleCardSurfaceClick(e, true)}
-              title="Click card margin to flip to Register"
-              className="absolute inset-0 backface-hidden halftone-surface border-2 halftone-border border-cream/25 shadow-2xl p-6 sm:p-7 flex flex-col justify-between cursor-pointer"
+              className="absolute inset-0 backface-hidden halftone-surface border-2 halftone-border border-cream/25 shadow-2xl p-6 sm:p-7 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between border-b halftone-border border-cream/20 pb-3 mb-5">
@@ -171,7 +204,7 @@ export function LoginPage() {
                     Sign In
                   </span>
                   <span className="font-dots text-[10px] text-muted">
-                    CARD #01 · CLICK TO FLIP
+                    CARD #01
                   </span>
                 </div>
 
@@ -184,7 +217,7 @@ export function LoginPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                   <div>
                     <label
                       htmlFor="login-username"
@@ -271,9 +304,7 @@ export function LoginPage() {
             <section
               aria-label="Register"
               aria-hidden={!isFlipped}
-              onClick={(e) => handleCardSurfaceClick(e, false)}
-              title="Click card margin to flip to Sign In"
-              className="absolute inset-0 backface-hidden rotate-y-180 halftone-surface border-2 halftone-border border-brass/55 shadow-2xl p-6 sm:p-7 flex flex-col justify-between cursor-pointer"
+              className="absolute inset-0 backface-hidden rotate-y-180 halftone-surface border-2 halftone-border border-brass/55 shadow-2xl p-6 sm:p-7 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between border-b halftone-border border-cream/20 pb-3 mb-4">
@@ -282,7 +313,7 @@ export function LoginPage() {
                     Register
                   </span>
                   <span className="font-dots text-[10px] text-muted">
-                    CARD #02 · CLICK TO FLIP
+                    CARD #02
                   </span>
                 </div>
 
@@ -295,7 +326,7 @@ export function LoginPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                <form noValidate onSubmit={handleRegisterSubmit} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2">
                       <label
@@ -394,6 +425,49 @@ export function LoginPage() {
                         className="absolute inset-y-0 right-0 px-3 text-muted hover:text-brass transition-colors cursor-pointer"
                       >
                         {showRegisterPassword ? (
+                          <EyeOff className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-muted mt-1">
+                      Min 8 chars · 1 uppercase · 1 number · 1 symbol
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-confirm-password"
+                      className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1"
+                    >
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="reg-confirm-password"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        required
+                        minLength={8}
+                        tabIndex={isFlipped ? 0 : -1}
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Re-enter password"
+                        className="w-full bg-canvas border halftone-border border-cream/25 pl-3 pr-10 py-2 text-sm text-cream placeholder:text-muted/50 focus:outline-none focus:border-brass"
+                      />
+                      <button
+                        type="button"
+                        tabIndex={isFlipped ? 0 : -1}
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        aria-label={
+                          showConfirmPassword
+                            ? 'Hide confirm password'
+                            : 'Show confirm password'
+                        }
+                        className="absolute inset-y-0 right-0 px-3 text-muted hover:text-brass transition-colors cursor-pointer"
+                      >
+                        {showConfirmPassword ? (
                           <EyeOff className="w-4 h-4" aria-hidden="true" />
                         ) : (
                           <Eye className="w-4 h-4" aria-hidden="true" />

@@ -10,7 +10,9 @@ from sqlmodel import Session, select
 
 def get_wallet_by_account_id(session: Session, account_id: int):
     wallet = session.exec(
-        select(WalletTable).where(WalletTable.account_id == account_id)
+        select(WalletTable)
+        .where(WalletTable.account_id == account_id)
+        .with_for_update()
     ).first()
 
     return wallet

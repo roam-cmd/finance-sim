@@ -10,6 +10,12 @@ import type {
   PlayerActionRequest,
   PlayerActionResponse,
 } from '../types/game';
+import type {
+  PurchasePersonaRequest,
+  PurchasePersonaResponse,
+  StoreCatalogResponse,
+  WalletResponse,
+} from '../types/store';
 import { apiFetch, type ApiFetchOptions } from './client';
 
 export const authApi = {
@@ -80,6 +86,37 @@ export const gameApi = {
   advanceTurn(gameId: number): Promise<GameSessionResponse> {
     return apiFetch<GameSessionResponse>(`/games/${gameId}/advance`, {
       method: 'POST',
+    });
+  },
+
+  quitGame(gameId: number): Promise<GameSessionResponse> {
+    return apiFetch<GameSessionResponse>(`/games/${gameId}/quit`, {
+      method: 'POST',
+    });
+  },
+};
+
+export const walletApi = {
+  getMyWallet(): Promise<WalletResponse> {
+    return apiFetch<WalletResponse>('/wallet/me');
+  },
+};
+
+export const storeApi = {
+  getCatalog(): Promise<StoreCatalogResponse> {
+    return apiFetch<StoreCatalogResponse>('/store/');
+  },
+
+  purchasePersona(
+    payload: PurchasePersonaRequest,
+    idempotencyKey: string,
+  ): Promise<PurchasePersonaResponse> {
+    return apiFetch<PurchasePersonaResponse>('/store/purchase', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: {
+        'Idempotency-Key': idempotencyKey,
+      },
     });
   },
 };
