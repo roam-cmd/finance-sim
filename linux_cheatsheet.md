@@ -288,6 +288,9 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `docker compose up -d db`
   - **Meaning:** Starts only the `db` service defined in `docker-compose.yml` in detached background mode (`-d`).
   - **Use Case:** Booting `postgres-dev` before running `psql`, `uvicorn`, or `pytest` locally without starting the containerized backend.
+- `\dn` *(inside `psql`)*
+  - **Meaning:** Lists all schemas (namespaces/folders, such as `public`) in the currently connected PostgreSQL database.
+  - **Use Case:** Inspecting which schemas exist inside a database (e.g., verifying `public` was recreated cleanly after `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`).
 - `\dt` *(inside `psql`)*
   - **Meaning:** Lists all tables in the currently connected PostgreSQL database.
   - **Use Case:** Quickly verifying that `SQLModel.metadata.create_all()` created the expected tables.
@@ -309,6 +312,38 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `select(WalletTable).where(WalletTable.account_id == user_id).with_for_update()` *(SQLModel / PostgreSQL `SELECT ... FOR UPDATE`)*
   - **Meaning:** Places a PostgreSQL row-level exclusive lock on the matched row for the duration of the current transaction until `session.commit()` or rollback.
   - **Use Case:** Preventing double-spend TOCTOU race conditions when checking and deducting a user's `WalletTable.balance` in `POST /store/purchase` or `POST /wallet/transfer`.
+- `docker exec -it postgres-prod sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\d accounttable"'`
+  - **Meaning:** Runs `psql` inside the Postgres container using single-quoted `sh -c '...'` so `$POSTGRES_USER` and `$POSTGRES_DB` expand inside the container (not on the host), avoiding `FATAL: role "postgres" does not exist` when a custom superuser was configured.
+  - **Use Case:** Inspecting production Postgres table schemas safely without hardcoding or printing database credentials.
+- `docker exec -i postgres-prod sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'`
+  - **Meaning:** Drops the entire `public` schema (including all tables, sequences, and foreign keys via `CASCADE`) and immediately recreates an empty `public` schema while keeping the database, roles, and permissions intact.
+  - **Use Case:** Cleanly resetting a pre-launch / dev PostgreSQL database (after stopping the API with `sudo systemctl stop finance-sim`) so `SQLModel.metadata.create_all()` rebuilds all tables with the latest columns on restart. *(Never use on a live production database with real user data — use Alembic migrations instead.)*
+
+## 19. Nginx Same-Origin SPA Deployment, `rsync` & Debugging
+- `docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Image}}"`
+  - **Meaning:** Lists running Docker containers in a clean, custom-formatted table showing only container name, status, and image without line-wrapping.
+  - **Use Case:** Quickly finding exact container names (`finance-sim-api`, `postgres-prod`) on narrow SSH terminals before running `docker logs` or `docker exec`.
+- `sudo mkdir -p /var/www/ninewards && sudo chown -R ubuntu:www-data /var/www/ninewards`
+  - **Meaning:** Creates the static web root directory (`-p` creates parent dirs if needed) and sets ownership to user `ubuntu` (deployer) and group `www-data` (Nginx worker).
+  - **Use Case:** Preparing an EC2 static directory so `rsync` over SSH can write frontend builds while Nginx can serve them safely.
+- `sudo cp /etc/nginx/sites-available/default /etc/nginx/sites-available/default.bak`
+  - **Meaning:** Creates a backup copy of the active Nginx site config before editing it.
+  - **Use Case:** Safe production configuration hygiene so you can roll back immediately if an edit breaks routing.
+- `sudo nano +20 /etc/nginx/sites-available/default`
+  - **Meaning:** Opens the file in `nano` with the cursor positioned directly on line 20.
+  - **Use Case:** Jumping straight to the exact line number reported by `sudo nginx -t` when fixing a syntax error.
+- `sudo nginx -t && sudo systemctl reload nginx`
+  - **Meaning:** Validates Nginx configuration syntax (`-t`) and, only if valid (`&&`), hot-reloads Nginx worker processes with zero dropped connections.
+  - **Use Case:** Applying `location /api/` and SPA `try_files` changes safely in production.
+- `sudo tail -n 15 /var/log/nginx/error.log`
+  - **Meaning:** Prints the last 15 lines of Nginx's error log.
+  - **Use Case:** Diagnosing `403 Forbidden` (e.g., `directory index of "/var/www/ninewards/" is forbidden` vs. `Permission denied`) or `502 Bad Gateway` errors immediately.
+- `VITE_API_URL=/api npm run build`
+  - **Meaning:** Builds the Vite React production bundle (`frontend/dist/`) with `VITE_API_URL` baked in as `/api` for same-origin routing.
+  - **Use Case:** Compiling the frontend so every API request targets `/api/...` on the same HTTPS domain as the SPA.
+- `rsync -avz --delete -e "ssh -i <your-ec2-key.pem>" dist/ ubuntu@ninewards.duckdns.org:/var/www/ninewards/`
+  - **Meaning:** Incrementally synchronizes the **contents** of `dist/` (trailing slash!) to EC2 over SSH using archive mode (`-a`), verbose output (`-v`), compression (`-z`), and deleting stale remote files (`--delete`).
+  - **Use Case:** Deploying updated React static builds to EC2 cleanly without leaving orphaned JS/CSS bundles behind.
 
 
 

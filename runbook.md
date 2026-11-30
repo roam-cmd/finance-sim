@@ -1118,6 +1118,66 @@ To ensure high availability and disaster recovery across unannounced cloud hyper
 
 ---
 
+## Phase 8: Same-Origin React Frontend Deployment on EC2 Nginx (Milestone 5)
+
+### 8.1 Prepare Static Web Root & Backup Nginx Config (On EC2)
+1. **Verify Backend Container & Database Schema:**
+   ```bash
+   docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Image}}"
+   docker logs --tail 30 finance-sim-api
+   docker exec -it postgres-prod sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\d accounttable" -c "\d gamesession"'
+   ```
+2. **Create Static Directory & Ownership:**
+   ```bash
+   sudo mkdir -p /var/www/ninewards
+   sudo chown -R ubuntu:www-data /var/www/ninewards
+   ```
+3. **Backup Active Nginx Site Config:**
+   ```bash
+   sudo cp /etc/nginx/sites-available/default /etc/nginx/sites-available/default.bak
+   ```
+
+### 8.2 Configure Same-Origin Split Routing in Nginx (`/etc/nginx/sites-available/default`)
+Inside the existing Certbot-managed `listen 443 ssl` `server { ... }` block for `ninewards.duckdns.org`, replace the single `location /` proxy block with:
+```nginx
+    root /var/www/ninewards;
+    index index.html;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+```
+*(The trailing `/` on `proxy_pass http://127.0.0.1:8000/;` strips `/api/` before forwarding to FastAPI; `try_files` serves `/index.html` for React Router deep links and hard reloads.)*
+
+Validate syntax and hot-reload Nginx:
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### 8.3 Build & Sync `frontend/dist/` to EC2 (From Local Machine)
+1. **Build with Same-Origin `/api` Base URL:**
+   ```bash
+   cd frontend
+   VITE_API_URL=/api npm run build
+   ```
+2. **Sync Static Assets to EC2:**
+   ```bash
+   rsync -avz --delete -e "ssh -i <your-ec2-key.pem>" dist/ ubuntu@ninewards.duckdns.org:/var/www/ninewards/
+   ```
+3. **Verify Live Endpoints:**
+   - API health through Nginx: `curl -i https://ninewards.duckdns.org/api/` $\to$ `HTTP/1.1 200 OK` `{"status":"okay"}`
+   - Frontend SPA: open `https://ninewards.duckdns.org`, sign in, and hard-reload (`Ctrl+Shift+R`) inside `/lobby`.
+
+---
+
 ## Appendix: Troubleshooting & Edge-Case Playbook
 
 | Symptom / Error | Root Cause | Solution |
@@ -1130,3 +1190,4 @@ To ensure high availability and disaster recovery across unannounced cloud hyper
 | `psycopg2.OperationalError: could not connect to server: Connection refused` | FastAPI container booted before PostgreSQL was ready, or database is listening on the wrong interface. | Verify database container is running (`docker ps`), verified socket binding is `127.0.0.1:5432`, and ensure container uses `--network host`. |
 | `dial tcp ...:22: i/o timeout` in GitHub Actions deploy job | AWS EC2 Security Group inbound rule for SSH (Port 22) is restricted to "My IP", silently dropping incoming packets from GitHub's dynamic runner IPs. | In AWS EC2 Console $\to$ Security Groups $\to$ Edit Inbound Rules: change SSH Port 22 source from "My IP" to `Anywhere-IPv4` (`0.0.0.0/0`). |
 | Outbound API response serializes ORM models as empty dictionaries (`"players": [{}, {}]`) | `session.commit()` expires loaded ORM objects by default (`expire_on_commit=True`), clearing internal `__dict__` attributes before FastAPI/Pydantic serialization. | Re-fetch the committed models via a single SELECT query (`session.exec(select(Model).where(...)).all()`) or loop and invoke `session.refresh(instance)`. |
+| Nginx returns `403 Forbidden` on `/` (`directory index of "/var/www/ninewards/" is forbidden` in `/var/log/nginx/error.log`) | `index.html` is missing from the Nginx `root` directory (empty folder or `rsync` nested `dist/` inside `/var/www/ninewards/dist/`). | Check `ls -la /var/www/ninewards` and re-run `rsync` with a trailing slash on `dist/` (`rsync -avz --delete ... dist/ ubuntu@host:/var/www/ninewards/`). |

@@ -52,7 +52,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [87. Nginx Reverse Proxy Configuration (proxy_pass), Client IP Preservation (X-Real-IP, X-Forwarded-For, X-Forwarded-Proto), and Zero-Downtime Hot Reloading](#87-nginx-reverse-proxy-configuration-proxypass-client-ip-preservation-x-real-ip-x-forwarded-for-x-forwarded-proto-and-zero-downtime-hot-reloading)
   - [110. Full-Stack Static Site Architecture & Web Delivery: Domain Registrars (Namecheap), Authoritative DNS Delegation, Cloudflare Pages CI/CD, Global Anycast CDN, and Edge SSL/TLS Termination](#110-full-stack-static-site-architecture--web-delivery-domain-registrars-namecheap-authoritative-dns-delegation-cloudflare-pages-cicd-global-anycast-cdn-and-edge-ssltls-termination)
   - [118. HTTP Cookies (RFC 6265): Stateless HTTP Memory, `Set-Cookie` / `Cookie` Header Lifecycle, Attributes (`HttpOnly`, `Secure`, `SameSite`, `Max-Age`, `Path`), and Cookies vs. `localStorage`](#118-http-cookies-rfc-6265-stateless-http-memory-set-cookie--cookie-header-lifecycle-attributes-httponly-secure-samesite-max-age-path-and-cookies-vs-localstorage)
-- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115, #119, #123, #124)
+- **[Tier 4: Backend API Architecture & Data Layer (FastAPI & SQLModel)](#tier-4-backend-api-architecture--data-layer-fastapi--sqlmodel)** (Concepts #21 – #38, #72, #94 – #98, #103, #113, #114, #115, #119, #123, #124, #126, #127)
   - [21. Schema vs. Model Separation](#21-schema-vs.-model-separation)
   - [22. FastAPI Architecture Deep-Dive (The N-Tier Pattern)](#22-fastapi-architecture-deep-dive-the-n-tier-pattern)
   - [23. SQLModel Database Initialization: `create_engine` and `metadata.create_all`](#23-sqlmodel-database-initialization-create_engine-and-metadata.create_all)
@@ -85,6 +85,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [123. SQLModel/SQLAlchemy JSON Columns (`sa_column=Column(JSON, ...)`), ORM Dirty-Tracking on Mutable JSON Values, and Deterministic Epoch Seeding](#123-sqlmodelsqlalchemy-json-columns-sa_columncolumnjson--orm-dirty-tracking-on-mutable-json-values-and-deterministic-epoch-seeding)
   - [124. Pessimistic Row-Level Locking in SQLModel & PostgreSQL (`.with_for_update()` / `SELECT ... FOR UPDATE`) to Prevent Double-Spend Race Conditions](#124-pessimistic-row-level-locking-in-sqlmodel--postgresql-with_for_update--select--for-update-to-prevent-double-spend-race-conditions)
   - [126. SQL `INNER JOIN` vs. Implicit `CROSS JOIN` (Cartesian Product) in SQLModel / SQLAlchemy: Why Missing `.join()` Leaks Other Users' Rows](#126-sql-inner-join-vs-implicit-cross-join-cartesian-product-in-sqlmodel--sqlalchemy-why-missing-join-leaks-other-users-rows)
+  - [127. Resetting a Stale PostgreSQL Schema (`DROP SCHEMA public CASCADE`) vs. Production Schema Migration Best Practices (Alembic, Backups & Expand-and-Contract)](#127-resetting-a-stale-postgresql-schema-drop-schema-public-cascade-vs-production-schema-migration-best-practices-alembic-backups--expand-and-contract)
 - **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91, #116)
   - [39. Docker Base Images](#39-docker-base-images)
   - [40. Attack Surface (Minimal Images vs Full Images)](#40-attack-surface-minimal-images-vs-full-images)
@@ -111,6 +112,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [90. CI/CD Pipeline Orchestration: Directed Acyclic Graphs (needs), Production Deployment Guards (if: github.ref), and Automated SSH Dispatch](#90-cicd-pipeline-orchestration-directed-acyclic-graphs-needs-production-deployment-guards-if-githubref-and-automated-ssh-dispatch)
   - [91. Cloud Network Security Groups: Stateful Ingress Filtering, The Dynamic CI/CD Runner Dilemma, and Diagnosing TCP Black-Hole Drops (i/o timeout)](#91-cloud-network-security-groups-stateful-ingress-filtering-the-dynamic-cicd-runner-dilemma-and-diagnosing-tcp-black-hole-drops-io-timeout)
   - [116. Running SQL Against a Containerized PostgreSQL Instance: `docker exec` (`-it` vs. `-i`), `psql` Flags (`-U`, `-d`, `-c`), and Interactive Meta-Commands (`\dt`, `\d`, `\q`)](#116-running-sql-against-a-containerized-postgresql-instance-docker-exec--it-vs--i-psql-flags--u--d--c-and-interactive-meta-commands-dt-d-q)
+  - [128. Same-Origin SPA + Reverse Proxy Architecture in Nginx (`try_files`, `proxy_pass` Trailing-Slash Prefix Stripping, `rsync` Deployment, and Diagnosing `403 Forbidden`)](#128-same-origin-spa--reverse-proxy-architecture-in-nginx-try_files-proxy_pass-trailing-slash-prefix-stripping-rsync-deployment-and-diagnosing-403-forbidden)
 - **[Tier 6: Security, Cryptography & Identity Management](#tier-6-security,-cryptography--identity-management)** (Concepts #52 – #57, #61 – #64, #75, #79, #88, #102, #105, #117, #118)
   - [52. How Bcrypt Works (Salting, Work Factor, and Verification)](#52-how-bcrypt-works-salting-work-factor-and-verification)
   - [53. Native Bcrypt Implementation vs. Legacy Passlib (The 72-Byte Compatibility Bug)](#53-native-bcrypt-implementation-vs.-legacy-passlib-the-72-byte-compatibility-bug)
@@ -4069,6 +4071,73 @@ ORDER BY gamesession.id DESC;
 
 ---
 
+### 127. Resetting a Stale PostgreSQL Schema (`DROP SCHEMA public CASCADE`) vs. Production Schema Migration Best Practices (Alembic, Backups & Expand-and-Contract)
+
+#### 1. Why `role "postgres" does not exist` Happens in Dockerized PostgreSQL
+In the official `postgres:16` Docker image, if you initialize a container with a custom `POSTGRES_USER` environment variable, PostgreSQL creates **that** user as the database superuser *instead* of the default `postgres` role. Running `psql -U postgres` fails with `FATAL: role "postgres" does not exist`.
+
+To connect safely without guessing or printing secrets, wrap `psql` in `sh -c '...'` with **single quotes** so the container's own `$POSTGRES_USER` and `$POSTGRES_DB` expand *inside* the container rather than on the host:
+
+```bash
+docker exec -it postgres-prod sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\d accounttable" -c "\d gamesession"'
+```
+
+#### 2. What Is the `public` Schema in PostgreSQL? (Database vs. Schema vs. Table)
+
+PostgreSQL organizes data in a **3-level hierarchy**, just like a filesystem:
+
+```
+PostgreSQL Server (postgres-prod)
+ └── Database: finance-sim-db        ← The whole project container (connections, roles, extensions)
+      └── Schema: public             ← A folder / namespace inside the database (default folder)
+           ├── Table: accounttable   ← Full name: public.accounttable
+           ├── Table: gamesession    ← Full name: public.gamesession
+           └── Table: wallettable    ← Full name: public.wallettable
+```
+
+- **What `public` actually means:** Every new PostgreSQL database automatically comes with one default schema (folder) called `public`. It has **nothing** to do with being "public to the internet" — it is simply the default namespace where tables go when you don't specify a custom schema. That is why `\d accounttable` displays `Table "public.accounttable"`.
+- **Why schemas exist:** Larger apps can create multiple schemas inside one database (e.g., `auth.users`, `billing.invoices`, `analytics.events`) to group tables cleanly or set different permissions per folder. When you query `SELECT * FROM accounttable;` without a prefix, Postgres checks its `search_path` (which defaults to `public`) and resolves it to `public.accounttable`.
+- **What `CASCADE` means:** Tables like `wallettable`, `player`, and `inventorypersona` have foreign keys pointing to `accounttable`. `CASCADE` tells Postgres: *"also drop every dependent object (tables, foreign keys, sequences, indexes) inside this schema without stopping on dependency errors."*
+
+| Command | Analogy | What It Affects |
+|---|---|---|
+| `DROP DATABASE finance-sim-db;` | Demolish the entire building | Fails if any connection is open; wipes DB-level settings/extensions; requires recreating the DB. |
+| `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` | Empty and recreate the default folder | Wipes **all** tables, sequences, and foreign keys in one shot while keeping the database, connection URL, user roles, and extensions intact. |
+| `DROP TABLE accounttable;` | Delete one file | Deletes only that table (fails if foreign keys reference it unless `CASCADE` is added). |
+
+#### 3. How to Drop and Rebuild a Pre-Launch / Dev Database Cleanly
+When there is **no real user data to preserve** (e.g., pre-launch dev/staging EC2 before opening to users), the cleanest reset is dropping and recreating the `public` schema rather than `DROP DATABASE`:
+
+- **Why `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` beats `DROP DATABASE`:**
+  - `DROP DATABASE` fails if any active connection (such as FastAPI's SQLAlchemy connection pool) is attached, and requires recreating the database, owner, and grants.
+  - Dropping and recreating the `public` schema wipes **every table, index, sequence, and foreign key** in one atomic sweep while preserving the database itself, roles, and permissions.
+
+```bash
+# 1. Stop the API so no open connections hold table locks
+sudo systemctl stop finance-sim
+
+# 2. Wipe and recreate the public schema inside the Postgres container
+docker exec -i postgres-prod sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
+
+# 3. Start the API back up — FastAPI lifespan runs init_db() -> SQLModel.metadata.create_all()
+sudo systemctl start finance-sim
+
+# 4. Verify the rebuilt tables now include the new columns
+docker exec -i postgres-prod sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\d accounttable" -c "\d gamesession"'
+```
+
+#### 4. Production Best Practices (Once Real Users Exist)
+Once real users have accounts, wallets, and history, **never** drop a production database. Production engineering teams follow four strict rules:
+
+| Practice | Why It Matters |
+|---|---|
+| **1. Versioned Migrations (Alembic)** | `SQLModel.metadata.create_all()` only creates *missing* tables and silently ignores missing columns on existing tables (causing `UndefinedColumn` 500 errors). Alembic tracks every `ALTER TABLE` as a Git-versioned migration (`alembic upgrade head`) executed automatically in CI/CD before starting the new app container. |
+| **2. Backup / Snapshot Before Migrating** | Always run `pg_dump` or take an AWS RDS/EBS snapshot right before applying a production schema change so you have guaranteed point-in-time recovery if a migration goes wrong. |
+| **3. Additive Changes with Safe Defaults** | Adding a column like `ALTER TABLE accounttable ADD COLUMN has_seen_tutorial BOOLEAN NOT NULL DEFAULT FALSE;` is backwards-compatible: old app instances ignore it while new instances use it. |
+| **4. Expand-and-Contract for Destructive Changes** | Never rename or drop a live column in a single deploy. **Expand** first (add the new column + write to both), deploy code reading the new column, then **Contract** (drop the old column in a later release) so rolling deployments never crash in-flight requests. |
+
+---
+
 ## Tier 5: Containerization & Infrastructure (Docker & Compose)
 
 ### 39. Docker Base Images
@@ -4761,6 +4830,52 @@ Bash is a Linux command interpreter—it searches `$PATH` for executable binarie
 - `\dt` — Lists all tables in the current database.
 - `\d gamesession` — Describes the columns, data types, defaults, primary keys, and constraints of the `gamesession` table (great for verifying `ALTER TABLE` worked).
 - `\q` — Quits the `psql` shell and returns to your host bash prompt.
+
+---
+
+### 128. Same-Origin SPA + Reverse Proxy Architecture in Nginx (`try_files`, `proxy_pass` Trailing-Slash Prefix Stripping, `rsync` Deployment, and Diagnosing `403 Forbidden`)
+
+**Date:** 2026-11-30
+
+**Formal Explanation:**
+When deploying a React Single-Page Application (SPA) alongside a FastAPI backend on a single EC2 host with Nginx, **same-origin serving** routes both static frontend assets and backend API calls through the exact same HTTPS origin (e.g., `https://ninewards.duckdns.org`).
+
+**1. Why Same-Origin Hosting Eliminates CORS & Cookie Friction:**
+- Because the browser loads HTML/JS from `https://ninewards.duckdns.org/` and calls API endpoints at `https://ninewards.duckdns.org/api/...`, every request shares the exact same scheme, host, and port (**Same-Origin**).
+- `HttpOnly; SameSite=Lax` cookies (`access_token`, `refresh_token`) are treated as **first-party cookies** and sent automatically without needing `SameSite=None; Secure` or cross-origin `CORSMiddleware` allowlists.
+- At build time, `VITE_API_URL=/api npm run build` compiles relative `/api` paths directly into the static bundle (`frontend/dist/`).
+
+**2. How Nginx Splits Traffic (`location /api/` vs. `location /`):**
+```nginx
+root /var/www/ninewards;
+index index.html;
+
+location /api/ {
+    proxy_pass http://127.0.0.1:8000/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+location / {
+    try_files $uri $uri/ /index.html;
+}
+```
+- **Trailing Slash on `proxy_pass` (`http://127.0.0.1:8000/`):** In Nginx, including a URI path (even just `/`) at the end of `proxy_pass` instructs Nginx to **strip the matched `location` prefix (`/api/`)** before forwarding. Thus `/api/auth/login` arrives at FastAPI as `/auth/login`, requiring **zero backend route changes**. Omitting the trailing slash would forward `/api/auth/login` verbatim and cause `404 Not Found`.
+- **SPA Fallback (`try_files $uri $uri/ /index.html;`):** When a user navigates directly to or hard-reloads (`Ctrl+Shift+R`) a React Router URL such as `/lobby` or `/game/12`, Nginx first checks for a literal file (`$uri`) or directory (`$uri/`), finds neither on disk, and internally serves `/index.html` so React Router hydrates the route client-side instead of returning an Nginx `404`.
+
+**3. Static Deployment with `rsync`, SSH Host Keys, and Linux Permissions:**
+- Directory ownership (`sudo chown -R ubuntu:www-data /var/www/ninewards`) lets the `ubuntu` SSH user write updated builds while Nginx's `www-data` worker group reads them.
+- `rsync -avz --delete -e "ssh -i <key.pem>" dist/ ubuntu@ninewards.duckdns.org:/var/www/ninewards/`:
+  - The trailing slash on `dist/` copies the **contents** of `dist/` (`index.html`, `assets/`) directly into `/var/www/ninewards/` instead of creating a nested `/var/www/ninewards/dist/` folder.
+  - `--delete` removes stale hashed JS/CSS chunks from previous builds so the web root stays clean.
+- When connecting to a new DuckDNS hostname pointing to the same EC2 instance, SSH prints `This host key is known by the following other names/addresses` — confirming the server's cryptographic host key matches the previously trusted IP/domain in `~/.ssh/known_hosts`.
+
+**4. Diagnosing Nginx `403 Forbidden` via `/var/log/nginx/error.log`:**
+- When `https://ninewards.duckdns.org/api/` returns `200 OK` (`{"status":"okay"}`) while `/` returns `403 Forbidden`, inspecting `sudo tail -n 15 /var/log/nginx/error.log` immediately distinguishes the two root causes:
+  - `directory index of "/var/www/ninewards/" is forbidden` → `index.html` is missing from `/var/www/ninewards/` (empty directory or accidentally nested inside `dist/`, and `autoindex` is off).
+  - `Permission denied` → `www-data` lacks read/traverse (`r-x`) permissions on the directory or files.
 
 ---
 

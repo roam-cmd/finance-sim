@@ -372,6 +372,7 @@ export function InteractiveTutorialOverlay({
 
   function handleEndTurnStep() {
     if (isBusy) return;
+    setStep(4);
     setShowLesson(false);
     setRivalTurnCompleted(false);
     setIsBusy(true);
