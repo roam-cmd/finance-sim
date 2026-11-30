@@ -737,6 +737,164 @@
   animation: tutorialBarGrow 2.6s ease-in-out infinite;
 }
 
+/* Auth Background Floating 3D Pawns (transform-only to preserve 3D prisms) */
+@keyframes bgPawnDriftUpRight {
+  0% {
+    transform: translate3d(-4vw, 114vh, 0);
+  }
+  25% {
+    transform: translate3d(2vw, 80vh, 0);
+  }
+  50% {
+    transform: translate3d(-2vw, 48vh, 0);
+  }
+  75% {
+    transform: translate3d(4vw, 16vh, 0);
+  }
+  100% {
+    transform: translate3d(2vw, -18vh, 0);
+  }
+}
+
+@keyframes bgPawnDriftUpLeft {
+  0% {
+    transform: translate3d(4vw, 114vh, 0);
+  }
+  25% {
+    transform: translate3d(-2vw, 80vh, 0);
+  }
+  50% {
+    transform: translate3d(2vw, 48vh, 0);
+  }
+  75% {
+    transform: translate3d(-4vw, 16vh, 0);
+  }
+  100% {
+    transform: translate3d(-2vw, -18vh, 0);
+  }
+}
+
+@keyframes bgPawnDriftDownRight {
+  0% {
+    transform: translate3d(-3vw, -18vh, 0);
+  }
+  25% {
+    transform: translate3d(3vw, 16vh, 0);
+  }
+  50% {
+    transform: translate3d(-2vw, 48vh, 0);
+  }
+  75% {
+    transform: translate3d(3vw, 80vh, 0);
+  }
+  100% {
+    transform: translate3d(1vw, 114vh, 0);
+  }
+}
+
+@keyframes bgPawnDriftRight {
+  0% {
+    transform: translate3d(-14vw, -3vh, 0);
+  }
+  25% {
+    transform: translate3d(18vw, 3vh, 0);
+  }
+  50% {
+    transform: translate3d(50vw, -2vh, 0);
+  }
+  75% {
+    transform: translate3d(82vw, 4vh, 0);
+  }
+  100% {
+    transform: translate3d(114vw, -1vh, 0);
+  }
+}
+
+@keyframes bgPawnDriftLeft {
+  0% {
+    transform: translate3d(114vw, 2vh, 0);
+  }
+  25% {
+    transform: translate3d(82vw, -3vh, 0);
+  }
+  50% {
+    transform: translate3d(50vw, 3vh, 0);
+  }
+  75% {
+    transform: translate3d(18vw, -4vh, 0);
+  }
+  100% {
+    transform: translate3d(-14vw, 1vh, 0);
+  }
+}
+
+@keyframes bgPawnSway {
+  0% {
+    transform: rotateX(-3deg) rotateY(-5deg);
+  }
+  100% {
+    transform: rotateX(3deg) rotateY(5deg);
+  }
+}
+
+@keyframes bgPawnSpin {
+  0% {
+    transform: rotateZ(0deg) translateZ(-20px);
+  }
+  100% {
+    transform: rotateZ(360deg) translateZ(-20px);
+  }
+}
+
+@keyframes bgPawnSpinReverse {
+  0% {
+    transform: rotateZ(360deg) translateZ(-20px);
+  }
+  100% {
+    transform: rotateZ(0deg) translateZ(-20px);
+  }
+}
+
+.animate-bg-pawn-drift-up-right {
+  animation: bgPawnDriftUpRight 44s linear infinite;
+  will-change: transform;
+}
+
+.animate-bg-pawn-drift-up-left {
+  animation: bgPawnDriftUpLeft 44s linear infinite;
+  will-change: transform;
+}
+
+.animate-bg-pawn-drift-down-right {
+  animation: bgPawnDriftDownRight 44s linear infinite;
+  will-change: transform;
+}
+
+.animate-bg-pawn-drift-right {
+  animation: bgPawnDriftRight 46s linear infinite;
+  will-change: transform;
+}
+
+.animate-bg-pawn-drift-left {
+  animation: bgPawnDriftLeft 46s linear infinite;
+  will-change: transform;
+}
+
+.animate-bg-pawn-sway {
+  animation: bgPawnSway 10s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-bg-pawn-spin {
+  animation: bgPawnSpin 20s linear infinite;
+  will-change: transform;
+}
+
+.animate-bg-pawn-spin-reverse {
+  animation: bgPawnSpinReverse 20s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -745,5 +903,18 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .animate-bg-pawn-drift-up-right,
+  .animate-bg-pawn-drift-up-left,
+  .animate-bg-pawn-drift-down-right {
+    animation: none !important;
+    transform: translate3d(0, var(--pawn-rest-y, 50vh), 0) !important;
+  }
+
+  .animate-bg-pawn-drift-right,
+  .animate-bg-pawn-drift-left {
+    animation: none !important;
+    transform: translate3d(var(--pawn-rest-x, 18vw), 0, 0) !important;
   }
 }

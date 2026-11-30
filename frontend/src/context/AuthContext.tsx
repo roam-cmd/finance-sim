@@ -12,6 +12,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      clearLastGameId();
       setUser(null);
       setAuthError(null);
     });
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (payload: AccountCreate) => {
+      clearLastGameId();
       await authApi.register(payload);
       await login(payload.username, payload.password);
     },

@@ -10,6 +10,7 @@ interface SculptedPawn3DProps {
   isThinking?: boolean;
   showCallout?: boolean;
   calloutLabel?: string;
+  showShadow?: boolean;
 }
 
 export const SculptedPawn3D = memo(function SculptedPawn3D({
@@ -19,6 +20,7 @@ export const SculptedPawn3D = memo(function SculptedPawn3D({
   isThinking = false,
   showCallout = false,
   calloutLabel,
+  showShadow = true,
 }: SculptedPawn3DProps) {
   const meta = PERSONA_METADATA[persona];
   const tokenColor = isBankrupt ? '#5A6170' : meta.tokenColor;
@@ -41,14 +43,16 @@ export const SculptedPawn3D = memo(function SculptedPawn3D({
   return (
     <div className="pointer-events-none relative w-1 h-1 iso-preserve-3d">
       {/* Grounded contact shadow */}
-      <span
-        style={{
-          transform: 'translate(-50%, -50%) translateZ(0.5px)',
-        }}
-        className={`absolute left-1/2 top-1/2 rounded-full soft-contact-shadow ${
-          isHuman ? 'w-8 h-8' : 'w-6 h-6'
-        }`}
-      />
+      {showShadow && (
+        <span
+          style={{
+            transform: 'translate(-50%, -50%) translateZ(0.5px)',
+          }}
+          className={`absolute left-1/2 top-1/2 rounded-full soft-contact-shadow ${
+            isHuman ? 'w-8 h-8' : 'w-6 h-6'
+          }`}
+        />
+      )}
 
       {/* Brass halo ring for player's pawn */}
       {isHuman && (

@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type MouseEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import { ApiError } from '../api/client';
 import { NineWardsLogo } from '../components/NineWardsLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { BackgroundPaths } from '../components/visuals/BackgroundPaths';
+import { FloatingPawnsBackground } from '../components/visuals/FloatingPawnsBackground';
 import { useAuth } from '../context/useAuth';
 
 function sanitizeNextPath(raw: string | null): string {
@@ -65,18 +66,6 @@ export function LoginPage() {
     setShowRegisterPassword(false);
     setConfirmPassword('');
     setShowConfirmPassword(false);
-  }
-
-  function handleCardSurfaceClick(
-    event: MouseEvent<HTMLElement>,
-    targetSide: boolean,
-  ) {
-    const target = event.target as HTMLElement | null;
-    if (!target) return;
-    if (target.closest('input, select, textarea, button, a, label')) {
-      return;
-    }
-    flipTo(targetSide);
   }
 
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
@@ -162,6 +151,7 @@ export function LoginPage() {
   return (
     <main className="relative min-h-screen bg-canvas bg-halftone-grain text-cream flex flex-col items-center justify-center px-4 py-10 overflow-hidden">
       <BackgroundPaths />
+      <FloatingPawnsBackground />
 
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-4 flex items-center justify-between gap-2">
@@ -205,9 +195,7 @@ export function LoginPage() {
             <section
               aria-label="Sign In"
               aria-hidden={isFlipped}
-              onClick={(e) => handleCardSurfaceClick(e, true)}
-              title="Click card margin to flip to Register"
-              className="absolute inset-0 backface-hidden halftone-surface border-2 halftone-border border-cream/25 shadow-2xl p-6 sm:p-7 flex flex-col justify-between cursor-pointer"
+              className="absolute inset-0 backface-hidden halftone-surface border-2 halftone-border border-cream/25 shadow-2xl p-6 sm:p-7 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between border-b halftone-border border-cream/20 pb-3 mb-5">
@@ -216,7 +204,7 @@ export function LoginPage() {
                     Sign In
                   </span>
                   <span className="font-dots text-[10px] text-muted">
-                    CARD #01 · CLICK TO FLIP
+                    CARD #01
                   </span>
                 </div>
 
@@ -316,9 +304,7 @@ export function LoginPage() {
             <section
               aria-label="Register"
               aria-hidden={!isFlipped}
-              onClick={(e) => handleCardSurfaceClick(e, false)}
-              title="Click card margin to flip to Sign In"
-              className="absolute inset-0 backface-hidden rotate-y-180 halftone-surface border-2 halftone-border border-brass/55 shadow-2xl p-6 sm:p-7 flex flex-col justify-between cursor-pointer"
+              className="absolute inset-0 backface-hidden rotate-y-180 halftone-surface border-2 halftone-border border-brass/55 shadow-2xl p-6 sm:p-7 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between border-b halftone-border border-cream/20 pb-3 mb-4">
@@ -327,7 +313,7 @@ export function LoginPage() {
                     Register
                   </span>
                   <span className="font-dots text-[10px] text-muted">
-                    CARD #02 · CLICK TO FLIP
+                    CARD #02
                   </span>
                 </div>
 

@@ -88,9 +88,7 @@ export function LobbyPage() {
   const [selectedPersona, setSelectedPersona] =
     useState<PersonaType>('fresh_graduate');
   const [totalPlayers, setTotalPlayers] = useState<number>(2);
-  const [lastGameId, setLastGameIdState] = useState<number | null>(() =>
-    getLastGameId(),
-  );
+  const [lastGameId, setLastGameIdState] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
@@ -153,6 +151,47 @@ export function LobbyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const accountId = user?.id ?? null;
+    if (accountId === null) {
+      setLastGameIdState(null);
+      return;
+    }
+
+    const candidateId = getLastGameId(accountId);
+    if (candidateId === null) {
+      setLastGameIdState(null);
+      return;
+    }
+
+    let active = true;
+    gameApi
+      .getGame(candidateId)
+      .then((game) => {
+        if (!active) return;
+        const isParticipant = game.players.some(
+          (p) => p.account_id === accountId,
+        );
+        if (game.status === 'active' && isParticipant) {
+          setLastGameIdState(game.id);
+        } else {
+          clearLastGameId(accountId);
+          setLastGameIdState(null);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+          clearLastGameId(accountId);
+        }
+        setLastGameIdState(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
   async function handlePurchasePersona(persona: PersonaType) {
     setStoreError(null);
     setStoreMessage(null);
@@ -200,7 +239,9 @@ export function LobbyPage() {
         persona: selectedPersona,
         total_players: totalPlayers,
       });
-      setLastGameId(game.id);
+      if (user) {
+        setLastGameId(user.id, game.id);
+      }
       navigate(`/game/${game.id}`);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -220,7 +261,7 @@ export function LobbyPage() {
   }
 
   function handleClearLastGame() {
-    clearLastGameId();
+    clearLastGameId(user?.id);
     setLastGameIdState(null);
   }
 

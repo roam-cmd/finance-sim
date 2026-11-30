@@ -27,6 +27,14 @@ def create_game_with_bots(
 
 
 @router.get(
+    "/active", response_model=GameSessionResponse | None, status_code=status.HTTP_200_OK
+)
+@limiter.limit("60/minute")
+def get_active_game_for_user(request: Request, session: Session = Depends(get_session), current_user: AccountTable = Depends(get_current_user)):
+    return game_services.get_active_game_for_user(session, current_user)
+
+
+@router.get(
     "/{game_id}", response_model=GameSessionResponse, status_code=status.HTTP_200_OK
 )
 @limiter.limit("60/minute")
@@ -36,7 +44,7 @@ def get_game_session_with_id(
     current_user: AccountTable = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    return game_services.get_game_session_with_id(session=session, game_id=game_id)
+    return game_services.get_game_session_with_id(session=session, game_id=game_id, current_user=current_user)
 
 
 @router.post(

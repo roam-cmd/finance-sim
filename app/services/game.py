@@ -185,7 +185,21 @@ def generate_board(seed: int, consumed_tiles: set[str] | None = None):
     return tiles
 
 
-def get_game_session_with_id(session: Session, game_id: int):
+def get_active_game_for_user(session: Session, current_user: AccountTable):
+    latest_active_game = session.exec(select(GameSession).join(
+        Player, Player.game_id == GameSession.id
+    ).where(
+        GameSession.status == GameStatus.ACTIVE,
+        Player.account_id == current_user.id
+    ).order_by(GameSession.id.desc())).first()
+
+    if not latest_active_game:
+        return None
+
+    return get_game_session_with_id(session, latest_active_game.id, current_user)
+
+
+def get_game_session_with_id(session: Session, game_id: int, current_user: AccountTable):
     current_game = session.exec(select(GameSession).where(GameSession.id == game_id)).first()
 
     if not current_game:
@@ -198,7 +212,10 @@ def get_game_session_with_id(session: Session, game_id: int):
 
     board = generate_board(get_board_seed(current_game), set(current_game.consumed_tiles))
 
-    human_player = next((p for p in players if p.account_id is not None), None)
+    human_player = next((p for p in players if p.account_id == current_user.id), None)
+
+    if not human_player:
+        raise AppError("Human player not found", status_code=403)
 
     return GameSessionResponse(
         players=players, board=mask_board_for_player(board, human_player), **current_game.model_dump()

@@ -84,6 +84,7 @@ This document tracks all concepts learned throughout the DevOps & FastAPI Mentor
   - [119. Pydantic v2 Custom Field Validation (`@field_validator`, `@classmethod`, `cls`, `v`, and HTTP 422 Auto-Handling)](#119-pydantic-v2-custom-field-validation-field_validator-classmethod-cls-v-and-http-422-auto-handling)
   - [123. SQLModel/SQLAlchemy JSON Columns (`sa_column=Column(JSON, ...)`), ORM Dirty-Tracking on Mutable JSON Values, and Deterministic Epoch Seeding](#123-sqlmodelsqlalchemy-json-columns-sa_columncolumnjson--orm-dirty-tracking-on-mutable-json-values-and-deterministic-epoch-seeding)
   - [124. Pessimistic Row-Level Locking in SQLModel & PostgreSQL (`.with_for_update()` / `SELECT ... FOR UPDATE`) to Prevent Double-Spend Race Conditions](#124-pessimistic-row-level-locking-in-sqlmodel--postgresql-with_for_update--select--for-update-to-prevent-double-spend-race-conditions)
+  - [126. SQL `INNER JOIN` vs. Implicit `CROSS JOIN` (Cartesian Product) in SQLModel / SQLAlchemy: Why Missing `.join()` Leaks Other Users' Rows](#126-sql-inner-join-vs-implicit-cross-join-cartesian-product-in-sqlmodel--sqlalchemy-why-missing-join-leaks-other-users-rows)
 - **[Tier 5: Containerization & Infrastructure (Docker & Compose)](#tier-5-containerization--infrastructure-docker--compose)** (Concepts #39 – #51, #68 – #70, #73, #74, #77, #81, #82, #89, #90, #91, #116)
   - [39. Docker Base Images](#39-docker-base-images)
   - [40. Attack Surface (Minimal Images vs Full Images)](#40-attack-surface-minimal-images-vs-full-images)
@@ -3944,6 +3945,127 @@ When mutating financial balances (such as deducting tokens from `WalletTable` du
    - **Row-Level Exclusive Lock:** PostgreSQL locks *only* the matched row(s) in `wallettable` (other users' wallets remain completely unblocked and concurrent).
    - **Lock Duration:** The lock is held for the entire active database transaction and is automatically released when `session.commit()` or `session.rollback()` finishes.
    - **Serialized Concurrent Requests:** If Request B arrives while Request A holds the lock on that wallet row, PostgreSQL pauses Request B at the `SELECT ... FOR UPDATE` statement. The instant Request A commits (`balance = 300.0`), PostgreSQL releases the lock, Request B re-evaluates and reads the newly committed `300.0` balance, and `wallet.balance < 800.0` cleanly rejects Request B with `HTTP 400 Insufficient balance`.
+
+---
+
+### 126. SQL `INNER JOIN` vs. Implicit `CROSS JOIN` (Cartesian Product) in SQLModel / SQLAlchemy: Why Missing `.join()` Leaks Other Users' Rows
+
+**Date:** 2026-11-30
+
+When you query one table (`GameSession`) and filter using a column from a *second* table (`Player.account_id`) **without** telling SQL how the two tables are connected (`.join(...)`), SQL does **not** guess that `player.game_id` should equal `gamesession.id`. Instead, it builds a **Cartesian Product** (`CROSS JOIN`) — pairing **every** row in `gamesession` with **every** row in `player`.
+
+#### 1. Concrete Sample Database
+
+Suppose the database has two tiny tables:
+
+**`gamesession` table (2 rows):**
+
+| `id` | `status` |
+|---|---|
+| `1` | `ABANDONED` |
+| `2` | `ACTIVE` |
+
+**`player` table (2 rows):**
+
+| `id` | `game_id` | `account_id` |
+|---|---|---|
+| `10` | `1` | `1` *(User 1 was in abandoned Game #1)* |
+| `20` | `2` | `2` *(User 2 is in active Game #2)* |
+
+Notice the reality: **User 1 has NO active game.** User 1 only played Game #1 (abandoned), and User 2 is playing Game #2 (active).
+
+---
+
+#### 2. What Happens WITHOUT `.join(Player)` (Implicit `CROSS JOIN` / Cartesian Product)
+
+**Broken SQLModel Query:**
+```python
+select(GameSession).where(
+    GameSession.status == GameStatus.ACTIVE,
+    Player.account_id == current_user.id,  # current_user.id = 1
+)
+```
+
+**Generated SQL:**
+```sql
+SELECT gamesession.id, gamesession.status, ...
+FROM gamesession, player
+WHERE gamesession.status = 'ACTIVE'
+  AND player.account_id = 1
+ORDER BY gamesession.id DESC;
+```
+
+Notice `FROM gamesession, player` with **no `ON` condition**!
+
+**Step 1 — SQL builds ALL `2 × 2 = 4` possible pairs (Cartesian Product):**
+
+| `gamesession.id` | `gamesession.status` | `player.id` | `player.game_id` | `player.account_id` | Same game? |
+|---|---|---|---|---|---|
+| `1` | `ABANDONED` | `10` | `1` | `1` | Yes |
+| `1` | `ABANDONED` | `20` | `2` | `2` | **No** |
+| `2` | `ACTIVE` | `10` | `1` | `1` | **No (mismatched!)** |
+| `2` | `ACTIVE` | `20` | `2` | `2` | Yes |
+
+**Step 2 — SQL applies `WHERE gamesession.status = 'ACTIVE' AND player.account_id = 1`:**
+- Row 1 (`ABANDONED`, `account_id=1`) → fails `status = 'ACTIVE'`
+- Row 2 (`ABANDONED`, `account_id=2`) → fails both
+- **Row 3 (`ACTIVE`, `account_id=1`) → PASSES BOTH!!** Even though `gamesession.id = 2` and `player.game_id = 1` are **completely different games**!
+- Row 4 (`ACTIVE`, `account_id=2`) → fails `account_id = 1`
+
+**Result:** SQL returns **Game #2** (User 2's active game!) to User 1 — because User 1 had *some* old `Player` row anywhere in the `player` table, and *someone else* had an `ACTIVE` game anywhere in `gamesession`. Passing Game #2 into `get_game_session_with_id(..., current_user)` then crashes with `403 Forbidden` (or leaks User 2's game if there were no ownership guard).
+
+---
+
+#### 3. What Happens WITH `.join(Player, Player.game_id == GameSession.id)` (`INNER JOIN`)
+
+**Fixed SQLModel Query:**
+```python
+select(GameSession)
+.join(Player, Player.game_id == GameSession.id)
+.where(
+    GameSession.status == GameStatus.ACTIVE,
+    Player.account_id == current_user.id,  # current_user.id = 1
+)
+.order_by(GameSession.id.desc())
+```
+
+**Generated SQL:**
+```sql
+SELECT gamesession.id, gamesession.status, ...
+FROM gamesession
+JOIN player ON player.game_id = gamesession.id
+WHERE gamesession.status = 'ACTIVE'
+  AND player.account_id = 1
+ORDER BY gamesession.id DESC;
+```
+
+**Step 1 — SQL ONLY pairs rows where `player.game_id = gamesession.id`:**
+
+| `gamesession.id` | `gamesession.status` | `player.id` | `player.game_id` | `player.account_id` |
+|---|---|---|---|---|
+| `1` | `ABANDONED` | `10` | `1` | `1` |
+| `2` | `ACTIVE` | `20` | `2` | `2` |
+
+*(The nonsensical cross-game pairs `(Game 1, Player 20)` and `(Game 2, Player 10)` are never even formed!)*
+
+**Step 2 — SQL applies `WHERE gamesession.status = 'ACTIVE' AND player.account_id = 1`:**
+- Row 1 (`ABANDONED`, `account_id=1`) → fails `status = 'ACTIVE'`
+- Row 2 (`ACTIVE`, `account_id=2`) → fails `account_id = 1`
+
+**Result:** **0 rows → `.first()` returns `None`**, which is the exact truth!
+
+---
+
+#### 4. Side-by-Side Summary
+
+| Aspect | Missing `.join()` | Explicit `.join(Player, Player.game_id == GameSession.id)` |
+|---|---|---|
+| **SQL Clause** | `FROM gamesession, player` (implicit `CROSS JOIN`) | `FROM gamesession JOIN player ON player.game_id = gamesession.id` (`INNER JOIN`) |
+| **Intermediate Rows** | `N × M` (every game × every player) | Only rows where `player.game_id = gamesession.id` |
+| **Behavior on `WHERE`** | Mixes unrelated rows from different games/users | Evaluates conditions strictly on the *same* game |
+| **Performance** | Explodes quadratically ($O(N \times M)$) | Fast indexed foreign-key lookup |
+
+**Rule of Thumb:** Whenever a `select(TableA)` references *any* column from `TableB` in `.where(...)`, **always** write `.join(TableB, TableB.fk == TableA.id)` so SQL links the rows before filtering.
 
 ---
 

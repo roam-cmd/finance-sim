@@ -37,7 +37,7 @@ def get_store_catalog(session: Session, current_user: AccountTable):
 
     items: list[StoreItemResponse] = []
     for persona, price in PERSONAS_PRICE.items():
-        items.append(
+        items.append( 
             StoreItemResponse(
                 persona=persona,
                 price=price,

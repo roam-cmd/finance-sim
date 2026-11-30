@@ -90,6 +90,7 @@ export function GamePage() {
   const gameId = Number.parseInt(id ?? '', 10);
   const navigate = useNavigate();
   const { user, markTutorialSeen } = useAuth();
+  const currentUserId = user?.id ?? null;
 
   const [game, setGame] = useState<GameSessionResponse | null>(null);
   const [displayPlayers, setDisplayPlayers] = useState<Player[]>([]);
@@ -169,17 +170,28 @@ export function GamePage() {
     setLoading(true);
     try {
       const data = await gameApi.getGame(gameId);
+      const isParticipant =
+        currentUserId !== null &&
+        data.players.some((p) => p.account_id === currentUserId);
+      if (!isParticipant) {
+        clearLastGameId(currentUserId ?? undefined);
+        setGame(null);
+        setDisplayPlayers([]);
+        setError('You do not have access to this match session.');
+        return;
+      }
+
       setGame(data);
       setDisplayPlayers(data.players);
       if (data.status === 'active') {
-        setLastGameId(data.id);
+        setLastGameId(currentUserId, data.id);
       } else {
-        clearLastGameId();
+        clearLastGameId(currentUserId);
       }
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 404 || err.status === 403) {
-          clearLastGameId();
+          clearLastGameId(currentUserId ?? undefined);
         }
         setError(err.detail);
       } else {
@@ -188,7 +200,7 @@ export function GamePage() {
     } finally {
       setLoading(false);
     }
-  }, [clearAnimTimers, gameId]);
+  }, [clearAnimTimers, currentUserId, gameId]);
 
   useEffect(() => {
     setLastAction(null);
@@ -208,9 +220,9 @@ export function GamePage() {
   );
 
   const humanPlayer = useMemo(() => {
-    if (!game) return null;
-    return game.players.find((p) => p.account_id !== null) ?? null;
-  }, [game]);
+    if (!game || currentUserId === null) return null;
+    return game.players.find((p) => p.account_id === currentUserId) ?? null;
+  }, [currentUserId, game]);
 
   const activePlayer = game
     ? game.players[game.current_player_index]
@@ -394,7 +406,7 @@ export function GamePage() {
 
       if (nextGame.status === 'completed') {
         setShowSummaryModal(true);
-        clearLastGameId();
+        clearLastGameId(currentUserId ?? undefined);
       }
 
       const isNewRound = nextGame.current_round > prevGame.current_round;
@@ -540,7 +552,7 @@ export function GamePage() {
   }
 
   function handleReturnToLobby() {
-    clearLastGameId();
+    clearLastGameId(currentUserId ?? undefined);
     navigate('/lobby');
   }
 
@@ -551,7 +563,7 @@ export function GamePage() {
 
     try {
       await gameApi.quitGame(game.id);
-      clearLastGameId();
+      clearLastGameId(currentUserId ?? undefined);
       setShowQuitConfirm(false);
       navigate('/lobby', { replace: true });
     } catch (err) {

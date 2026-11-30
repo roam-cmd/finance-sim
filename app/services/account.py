@@ -17,6 +17,13 @@ def password_service(account_in: AccountCreate):
 
 
 def create_account(session: Session, account_in: AccountCreate):
+    existing_email = session.exec(select(AccountTable).where(
+        AccountTable.email == account_in.email
+    )).first()
+
+    if existing_email:
+        raise AppError("Email already registered", status_code=400)
+    
     account = AccountTable.model_validate(password_service(account_in))
     session.add(account)
     session.flush()
@@ -73,7 +80,7 @@ def update_account(
     if not account:
         raise AppError("Account not found", 404)
 
-    if current_id.id != account_id:
+    if current_id != account_id:
         raise AppError("Not Authorized", status_code=403)
 
     update_data = account_in.model_dump(exclude_unset=True)
