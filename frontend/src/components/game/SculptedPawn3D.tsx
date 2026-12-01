@@ -157,11 +157,11 @@ export const SculptedPawn3D = memo(function SculptedPawn3D({
             transform: `translate(-50%, -100%) translateZ(${tagZ}px) rotateZ(var(--cam-rot-z)) rotateX(var(--cam-rot-x)) translateZ(44px)`,
             transformOrigin: 'bottom center',
           }}
-          className="absolute left-1/2 top-1/2 flex flex-col items-center gap-0.5 whitespace-nowrap"
+          className="absolute left-1/2 top-1/2 pt-4 pb-1 px-3 flex flex-col items-center gap-0.5 whitespace-nowrap"
         >
           {isThinking && (
             <div className="flex flex-col items-center mb-0.5 animate-think-bubble">
-              <div className="px-2 py-1 rounded-full bg-surface/95 border border-brass shadow-[0_0_14px_rgba(244,216,138,0.5)] flex items-center gap-1">
+              <div className="px-2.5 py-1.5 rounded-full bg-surface/95 border border-brass shadow-[0_0_12px_rgba(244,216,138,0.45)] flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-brass animate-think-dot-1" />
                 <span className="w-1.5 h-1.5 rounded-full bg-brass animate-think-dot-2" />
                 <span className="w-1.5 h-1.5 rounded-full bg-brass animate-think-dot-3" />

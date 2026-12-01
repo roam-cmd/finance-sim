@@ -555,10 +555,10 @@
 @keyframes thinkBubbleFloat {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(3px);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(0);
   }
 }
 
@@ -571,7 +571,7 @@
   }
   40% {
     opacity: 1;
-    transform: translateY(-2.5px) scale(1.15);
+    transform: translateY(-1.5px) scale(1.1);
   }
 }
 
