@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { DistrictMonumentIcon } from '../components/game/DistrictMonumentIcon';
 import { NineWardsLogo } from '../components/NineWardsLogo';
-import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
 import { HalftoneLogo3DCanvas } from '../components/visuals/HalftoneLogo3DCanvas';
 import { DISTRICT_METADATA } from '../constants/gameData';
@@ -42,14 +41,12 @@ export function HomePage() {
             className="flex items-center gap-2.5 text-cream hover:text-brass transition-colors"
           >
             <NineWardsLogo className="w-7 h-7 shrink-0" />
-            <span className="font-dots text-xl font-bold tracking-tight">
+            <span className="text-xl font-bold tracking-tight">
               Nine Wards
             </span>
           </Link>
 
           <div className="flex items-center gap-3">
-            <ThemeToggle />
-
             <button
               type="button"
               onClick={() => setShowTutorial(true)}
@@ -75,10 +72,10 @@ export function HomePage() {
         <section className="border-b-2 halftone-border border-cream/20 overflow-hidden">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-6">
-              <p className="font-dots text-xs font-bold uppercase tracking-[0.22em] text-brass">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-brass">
                 Printed in Dots · Urban Economics Board Game
               </p>
-              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-cream leading-[1.1]">
+              <h1 className="font-dots text-4xl sm:text-5xl font-bold tracking-tight text-cream leading-[1.1]">
                 Master Personal Finance Across Nine Living Wards.
               </h1>
               <p className="text-sm sm:text-base leading-relaxed text-muted max-w-xl">
@@ -115,7 +112,7 @@ export function HomePage() {
                   <HalftoneLogo3DCanvas />
                 </div>
                 <div className="shrink-0 border-t halftone-border border-cream/20 bg-canvas/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  <span className="font-dots uppercase tracking-[0.14em] text-brass">
+                  <span className="uppercase tracking-[0.14em] text-brass">
                     Drag to Orbit · Hover Any Pin for Ward
                   </span>
                   <span className="money text-muted">
@@ -181,7 +178,7 @@ export function HomePage() {
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 halftone-border border-cream/20 pb-3 mb-6">
             <div>
-              <p className="font-dots text-[11px] font-bold uppercase tracking-[0.2em] text-brass">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brass">
                 City Topology
               </p>
               <h2 className="text-2xl font-bold text-cream">

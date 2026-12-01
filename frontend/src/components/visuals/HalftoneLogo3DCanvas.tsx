@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { DISTRICT_METADATA } from '../../constants/gameData';
-import { useTheme } from '../../context/useTheme';
 import type { DistrictType } from '../../types/game';
 
 interface HalftoneLogo3DCanvasProps {
@@ -292,7 +291,6 @@ function drawTeardropPin(
 export function HalftoneLogo3DCanvas({
   className = '',
 }: HalftoneLogo3DCanvasProps) {
-  const { theme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hoveredPin, setHoveredPin] = useState<HoveredPinState | null>(null);
   const [isDraggingUI, setIsDraggingUI] = useState(false);
@@ -303,13 +301,10 @@ export function HalftoneLogo3DCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const isLight = theme === 'light';
-    const { points, pins } = buildNineWardsScene(isLight);
-    const ambientDotFill = isLight
-      ? 'rgba(51, 104, 160, 0.13)'
-      : 'rgba(252, 241, 208, 0.095)';
-    const pinStroke = isLight ? '#0D223D' : '#FCF1D0';
-    const pinEyelet = isLight ? '#EFECE2' : '#010736';
+    const { points, pins } = buildNineWardsScene(false);
+    const ambientDotFill = 'rgba(252, 241, 208, 0.095)';
+    const pinStroke = '#FCF1D0';
+    const pinEyelet = '#010736';
 
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
@@ -691,7 +686,7 @@ export function HalftoneLogo3DCanvas({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [theme]);
+  }, []);
 
   const hoveredMeta = hoveredPin
     ? DISTRICT_METADATA[hoveredPin.district]
@@ -733,7 +728,7 @@ export function HalftoneLogo3DCanvas({
               className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ backgroundColor: hoveredMeta.badgeColor }}
             />
-            <p className="font-dots text-xs font-bold uppercase tracking-wider text-cream truncate">
+            <p className="text-xs font-bold uppercase tracking-wider text-cream truncate">
               {hoveredMeta.name}
             </p>
           </div>

@@ -11,11 +11,11 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     return (
       <main className="min-h-screen bg-canvas bg-halftone-grain text-cream flex items-center justify-center p-6">
         <div className="halftone-surface border-2 halftone-border border-brass/50 px-8 py-6 text-center shadow-lg">
-          <div className="flex items-center justify-center gap-2 font-dots text-xs font-bold uppercase tracking-[0.2em] text-brass mb-2">
+          <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-brass mb-2">
             <NineWardsLogo className="w-5 h-5 shrink-0" />
             <span>Nine Wards</span>
           </div>
-          <p className="font-dots text-lg text-cream">
+          <p className="text-lg text-cream">
             Verifying Ledger Credentials…
           </p>
         </div>
@@ -28,7 +28,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     return (
       <main className="min-h-screen bg-canvas bg-halftone-grain text-cream flex items-center justify-center p-6">
         <section className="w-full max-w-md halftone-surface border-2 halftone-border border-brass/60 p-6 text-center shadow-xl space-y-4">
-          <p className="font-dots text-xs font-bold uppercase tracking-[0.2em] text-brass">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brass">
             Session Check Paused
           </p>
           <p className="text-sm text-cream/90 leading-relaxed">{authError}</p>

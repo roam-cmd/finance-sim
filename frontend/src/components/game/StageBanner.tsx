@@ -82,13 +82,13 @@ export function StageBanner({ banner }: { banner: StageBannerData | null }) {
         className={`max-w-2xl w-full halftone-panel backdrop-blur-sm border-y-4 border-x-2 halftone-border ${theme.borderClass} shadow-2xl px-8 py-7 text-center animate-stage-banner`}
       >
         <p
-          className={`font-dots text-xs sm:text-sm font-bold uppercase tracking-[0.22em] ${theme.eyebrowClass} flex items-center justify-center gap-2 mb-2`}
+          className={`text-xs sm:text-sm font-bold uppercase tracking-[0.22em] ${theme.eyebrowClass} flex items-center justify-center gap-2 mb-2`}
         >
           <Icon className="w-4 h-4" aria-hidden="true" />
           {banner.eyebrow}
         </p>
         <h2
-          className={`font-dots text-3xl sm:text-5xl font-bold uppercase tracking-wider leading-tight ${theme.titleClass}`}
+          className={`text-3xl sm:text-5xl font-bold uppercase tracking-wider leading-tight ${theme.titleClass}`}
         >
           {banner.title}
         </h2>

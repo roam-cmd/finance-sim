@@ -35,7 +35,7 @@ export function MatchSummaryModal({
           <div className="inline-flex items-center justify-center w-11 h-11 bg-brass/15 border halftone-border border-brass text-brass mb-3">
             <Award className="w-6 h-6" aria-hidden="true" />
           </div>
-          <p className="font-dots text-xs font-bold uppercase tracking-[0.2em] text-brass">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brass">
             Match #{game.id} · Final Audit
           </p>
           <h2

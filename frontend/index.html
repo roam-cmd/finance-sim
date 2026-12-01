@@ -1,27 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="color-scheme: dark; background-color: #010736">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Nine Wards — Financial Strategy Board Game</title>
-    <script>
-      (function () {
-        try {
-          var stored =
-            localStorage.getItem('nine_wards_theme') ||
-            localStorage.getItem('assay_coin_theme');
-          var theme = stored === 'light' ? 'light' : 'dark';
-          var root = document.documentElement;
-          root.dataset.theme = theme;
-          root.style.colorScheme = theme;
-          root.style.backgroundColor = theme === 'light' ? '#E5E1D5' : '#010736';
-        } catch (e) {
-          document.documentElement.dataset.theme = 'dark';
-          document.documentElement.style.backgroundColor = '#010736';
-        }
-      })();
-    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

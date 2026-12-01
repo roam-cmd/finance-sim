@@ -2,13 +2,10 @@ const LEGACY_LAST_GAME_KEY = 'finance_sim_last_game_id';
 const LAST_GAME_KEY_PREFIX = 'finance_sim_last_game_id:';
 const TUTORIAL_SEEN_KEY = 'nine_wards_seen_tutorial';
 const LEGACY_TUTORIAL_SEEN_KEY = 'assay_coin_seen_tutorial';
-const THEME_KEY = 'nine_wards_theme';
-const LEGACY_THEME_KEY = 'assay_coin_theme';
 const SOUND_KEY = 'nine_wards_sound';
 const VIEW_MODE_KEY = 'nine_wards_view_mode';
 const WARD_LABELS_KEY = 'nine_wards_ward_labels';
 
-export type ThemeMode = 'dark' | 'light';
 export type BoardViewMode = '3d' | '2d';
 
 function getScopedLastGameKey(accountId: number): string {
@@ -73,25 +70,6 @@ export function getHasSeenTutorial(): boolean {
 export function setHasSeenTutorial(): void {
   try {
     window.localStorage.setItem(TUTORIAL_SEEN_KEY, 'true');
-  } catch {
-    // Ignore storage errors in restricted browsing contexts
-  }
-}
-
-export function getStoredTheme(): ThemeMode {
-  try {
-    const raw =
-      window.localStorage.getItem(THEME_KEY) ??
-      window.localStorage.getItem(LEGACY_THEME_KEY);
-    return raw === 'light' ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
-}
-
-export function setStoredTheme(theme: ThemeMode): void {
-  try {
-    window.localStorage.setItem(THEME_KEY, theme);
   } catch {
     // Ignore storage errors in restricted browsing contexts
   }

@@ -19,7 +19,6 @@ import { ApiError } from '../api/client';
 import { authApi, gameApi, storeApi, walletApi } from '../api/endpoints';
 import { NineWardsLogo } from '../components/NineWardsLogo';
 import { PersonaPawnSvg } from '../components/PersonaPawnSvg';
-import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
 
 const InteractiveTutorialOverlay = lazy(() =>
@@ -281,7 +280,7 @@ export function LobbyPage() {
           >
             <NineWardsLogo className="w-7 h-7 shrink-0" />
             <div>
-              <p className="font-dots text-[10px] font-bold uppercase tracking-[0.2em] text-brass">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brass">
                 Player Hub · 9×9 Urban Ledger
               </p>
               <h1 className="text-xl sm:text-2xl font-bold text-cream">
@@ -302,8 +301,6 @@ export function LobbyPage() {
                 </span>
               </div>
             )}
-
-            <ThemeToggle />
 
             <button
               type="button"
@@ -331,7 +328,7 @@ export function LobbyPage() {
                 onClick={() => setProfileOpen((v) => !v)}
                 className="halftone-btn px-2.5 py-1.5 border halftone-border border-cream/25 bg-surface-raised hover:border-brass transition-colors flex items-center gap-2 cursor-pointer"
               >
-                <span className="font-dots w-6 h-6 flex items-center justify-center bg-primary border border-brass/60 text-xs font-bold text-on-primary uppercase">
+                <span className="w-6 h-6 flex items-center justify-center bg-primary border border-brass/60 text-xs font-bold text-on-primary uppercase">
                   {(user?.username?.[0] ?? 'P').toUpperCase()}
                 </span>
                 <span className="text-xs font-semibold text-cream max-w-[120px] truncate">
@@ -352,7 +349,7 @@ export function LobbyPage() {
                   className="absolute right-0 mt-2 w-56 halftone-surface border-2 halftone-border border-brass/60 shadow-2xl z-30 p-3 space-y-2.5"
                 >
                   <div className="border-b halftone-border border-cream/20 pb-2">
-                    <p className="font-dots text-[10px] font-bold uppercase tracking-wider text-brass">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-brass">
                       Signed In
                     </p>
                     <p className="text-xs font-semibold text-cream truncate mt-0.5">
@@ -808,7 +805,7 @@ export function LobbyPage() {
           >
             <div className="flex flex-wrap items-start justify-between gap-4 border-b halftone-border border-cream/20 pb-4">
               <div>
-                <p className="font-dots text-[11px] font-bold uppercase tracking-[0.2em] text-brass">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brass">
                   Outer Loop · Persona Unlocks
                 </p>
                 <h2
@@ -824,7 +821,7 @@ export function LobbyPage() {
                 </p>
               </div>
               <div className="px-3.5 py-2 border halftone-border border-brass/55 bg-canvas/80 text-right">
-                <p className="font-dots text-[10px] font-bold uppercase tracking-wider text-brass">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-brass">
                   Wallet Balance
                 </p>
                 <p className="money text-base font-bold text-cream mt-0.5">
@@ -892,7 +889,7 @@ export function LobbyPage() {
                             className="w-8 h-9 shrink-0"
                           />
                           <div>
-                            <p className="font-dots text-base font-bold text-cream">
+                            <p className="text-base font-bold text-cream">
                               {meta.name}
                             </p>
                             <p className="text-[11px] text-brass font-semibold">

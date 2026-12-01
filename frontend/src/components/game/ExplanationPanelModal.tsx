@@ -54,7 +54,7 @@ export function ExplanationPanelModal({
               <strong className="text-cream">{detailBadge.value}</strong>
             </span>
           </div>
-          <span className="font-dots text-[11px] font-bold uppercase tracking-[0.18em] text-brass">
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-brass">
             Dispatch Bulletin
           </span>
         </div>
