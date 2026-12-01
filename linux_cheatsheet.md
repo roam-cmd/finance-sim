@@ -344,6 +344,12 @@ This document tracks all the shell commands, their meanings, and the specific us
 - `rsync -avz --delete -e "ssh -i <your-ec2-key.pem>" dist/ ubuntu@ninewards.duckdns.org:/var/www/ninewards/`
   - **Meaning:** Incrementally synchronizes the **contents** of `dist/` (trailing slash!) to EC2 over SSH using archive mode (`-a`), verbose output (`-v`), compression (`-z`), and deleting stale remote files (`--delete`).
   - **Use Case:** Deploying updated React static builds to EC2 cleanly without leaving orphaned JS/CSS bundles behind.
+- `curl -o /dev/null -s -w "DNS: %{time_namelookup}s | TCP: %{time_connect}s | TLS: %{time_appconnect}s | Server(TTFB): %{time_starttransfer}s | Total: %{time_total}s\n" https://ninewards.duckdns.org/api/`
+  - **Meaning:** Discards the response body (`-o /dev/null`), hides progress (`-s`), and prints exact timing breakdowns (`-w`) for DNS lookup, TCP handshake, TLS negotiation, Time To First Byte (TTFB), and total latency.
+  - **Use Case:** Proving whether production lag comes from geographic network RTT (e.g., AWS Sydney distance) vs. slow backend/database processing on EC2.
+- `free -h && uptime`
+  - **Meaning:** Displays human-readable RAM/swap usage (`free -h`) and 1/5/15-minute CPU load averages (`uptime`).
+  - **Use Case:** Checking whether a free-tier EC2 instance (`t2.micro`/`t3.micro`) is running out of memory, swapping to EBS disk, or CPU-throttled.
 
 
 
