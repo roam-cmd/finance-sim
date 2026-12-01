@@ -247,7 +247,7 @@ const BoardCell = memo(function BoardCell({
                   className="w-3.5 h-3.5 sm:w-4 sm:h-4"
                 />
               </span>
-              <span className="hidden sm:block font-dots text-[7px] leading-tight font-bold uppercase tracking-tight text-cream/90 text-center px-0.5 truncate max-w-full">
+              <span className="hidden sm:block text-[7px] leading-tight font-bold uppercase tracking-tight text-cream/90 text-center px-0.5 truncate max-w-full">
                 {districtMeta.name}
               </span>
             </>
@@ -274,10 +274,10 @@ const BoardCell = memo(function BoardCell({
                   : 'left-1/2 -translate-x-1/2'
             }`}
           >
-            <p className="font-dots text-[10px] font-bold uppercase tracking-wider text-brass">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-brass">
               {districtMeta.name} · Monument
             </p>
-            <p className="font-dots text-xs font-bold mt-0.5 text-cream">
+            <p className="text-xs font-bold mt-0.5 text-cream">
               {districtMeta.monumentName}
             </p>
             <p className="text-[11px] leading-snug text-muted mt-1">
@@ -539,7 +539,12 @@ export function GameBoard({
   const [rotX, setRotX] = useState(DEFAULT_CAMERA.rotX);
   const [rotZ, setRotZ] = useState(DEFAULT_CAMERA.rotZ);
   const [zoom, setZoom] = useState(DEFAULT_CAMERA.followZoom);
+  const [pan2D, setPan2D] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [zoom2D, setZoom2D] = useState(0.88);
   const [isDraggingCam, setIsDraggingCam] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const cam2DRef = useRef({ x: 0, y: 0, zoom: 0.88 });
 
   const dragRef = useRef<{
     active: boolean;
@@ -1060,14 +1065,23 @@ export function GameBoard({
     dragRafRef.current = null;
     const el = cameraWrapperRef.current;
     if (!el) return;
+    if (viewMode === '2d') {
+      const c2 = cam2DRef.current;
+      el.style.transform = `translate3d(${c2.x}px, ${c2.y}px, 0) scale(${c2.zoom})`;
+      return;
+    }
     const v = cameraValsRef.current;
     el.style.transform = `scale(${v.zoom}) rotateX(${v.rotX}deg) rotateZ(${v.rotZ}deg) translate3d(${v.panX}%, ${v.panY}%, ${-v.focusZ}px)`;
     el.style.setProperty('--cam-rot-x', `${-v.rotX}deg`);
     el.style.setProperty('--cam-rot-z', `${-v.rotZ}deg`);
-  }, []);
+  }, [viewMode]);
 
   const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (viewMode !== '3d' || e.button !== 0) return;
+    if (viewMode === '3d' && e.button !== 0) return;
+    if (viewMode === '2d' && e.button !== 0 && e.button !== 1) return;
+    if (viewMode === '2d' && e.button === 1) {
+      e.preventDefault();
+    }
     dragRef.current = {
       active: true,
       moved: false,
@@ -1080,7 +1094,7 @@ export function GameBoard({
   };
 
   const handleStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current.active || viewMode !== '3d') return;
+    if (!dragRef.current.active) return;
     const totalDist = Math.hypot(
       e.clientX - dragRef.current.startX,
       e.clientY - dragRef.current.startY,
@@ -1093,15 +1107,29 @@ export function GameBoard({
     if (dragRef.current.moved) {
       const dx = e.clientX - dragRef.current.lastX;
       const dy = e.clientY - dragRef.current.lastY;
-      cameraValsRef.current.rotZ += dx * 0.42;
-      cameraValsRef.current.rotX = Math.max(
-        24,
-        Math.min(66, cameraValsRef.current.rotX - dy * 0.35),
-      );
-      if (dragRafRef.current === null) {
-        dragRafRef.current = window.requestAnimationFrame(applyCameraStyle);
+      if (viewMode === '2d') {
+        cam2DRef.current.x = Math.max(
+          -640,
+          Math.min(640, cam2DRef.current.x + dx),
+        );
+        cam2DRef.current.y = Math.max(
+          -640,
+          Math.min(640, cam2DRef.current.y + dy),
+        );
+        if (dragRafRef.current === null) {
+          dragRafRef.current = window.requestAnimationFrame(applyCameraStyle);
+        }
+      } else {
+        cameraValsRef.current.rotZ += dx * 0.42;
+        cameraValsRef.current.rotX = Math.max(
+          24,
+          Math.min(66, cameraValsRef.current.rotX - dy * 0.35),
+        );
+        if (dragRafRef.current === null) {
+          dragRafRef.current = window.requestAnimationFrame(applyCameraStyle);
+        }
+        playCameraTick();
       }
-      playCameraTick();
     }
     dragRef.current.lastX = e.clientX;
     dragRef.current.lastY = e.clientY;
@@ -1118,8 +1146,12 @@ export function GameBoard({
     }
     setIsDraggingCam(false);
     if (hadMoved) {
-      setRotX(cameraValsRef.current.rotX);
-      setRotZ(cameraValsRef.current.rotZ);
+      if (viewMode === '2d') {
+        setPan2D({ x: cam2DRef.current.x, y: cam2DRef.current.y });
+      } else {
+        setRotX(cameraValsRef.current.rotX);
+        setRotZ(cameraValsRef.current.rotZ);
+      }
     }
     if (suppressClickRef.current) {
       window.setTimeout(() => {
@@ -1129,7 +1161,32 @@ export function GameBoard({
   };
 
   const handleStageWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
-    if (viewMode !== '3d') return;
+    if (viewMode === '2d') {
+      const stage = stageRef.current;
+      const prevZoom = cam2DRef.current.zoom;
+      const factor = e.deltaY > 0 ? 0.9 : 1.1;
+      const nextZoom = Number(
+        Math.max(0.45, Math.min(2.4, prevZoom * factor)).toFixed(3),
+      );
+      if (nextZoom === prevZoom) return;
+
+      let nextX = cam2DRef.current.x;
+      let nextY = cam2DRef.current.y;
+      if (stage) {
+        const rect = stage.getBoundingClientRect();
+        const cx = e.clientX - (rect.left + rect.width / 2);
+        const cy = e.clientY - (rect.top + rect.height / 2);
+        const ratio = nextZoom / prevZoom;
+        nextX = Math.max(-640, Math.min(640, cx - (cx - nextX) * ratio));
+        nextY = Math.max(-640, Math.min(640, cy - (cy - nextY) * ratio));
+      }
+
+      cam2DRef.current = { x: nextX, y: nextY, zoom: nextZoom };
+      setZoom2D(nextZoom);
+      setPan2D({ x: nextX, y: nextY });
+      return;
+    }
+
     const delta = e.deltaY > 0 ? -0.06 : 0.06;
     setZoom((prev) =>
       Number(Math.max(0.58, Math.min(1.35, prev + delta)).toFixed(2)),
@@ -1220,8 +1277,23 @@ export function GameBoard({
   useEffect(() => {
     if (!isDraggingCam) {
       cameraValsRef.current = { rotX, rotZ, zoom, panX, panY, focusZ };
+      cam2DRef.current = { x: pan2D.x, y: pan2D.y, zoom: zoom2D };
     }
-  }, [focusZ, isDraggingCam, panX, panY, rotX, rotZ, zoom]);
+  }, [focusZ, isDraggingCam, pan2D.x, pan2D.y, panX, panY, rotX, rotZ, zoom, zoom2D]);
+
+  const focusHuman2D = useCallback(() => {
+    if (!humanPlayer) return;
+    const boardEl = cameraWrapperRef.current;
+    const baseSize = boardEl ? boardEl.offsetWidth : 640;
+    const targetZoom = 1.25;
+    const offsetX = (4 - humanPlayer.x) * (baseSize / 9) * targetZoom;
+    const offsetY = (4 - humanPlayer.y) * (baseSize / 9) * targetZoom;
+    const clampedX = Math.max(-640, Math.min(640, offsetX));
+    const clampedY = Math.max(-640, Math.min(640, offsetY));
+    cam2DRef.current = { x: clampedX, y: clampedY, zoom: targetZoom };
+    setZoom2D(targetZoom);
+    setPan2D({ x: clampedX, y: clampedY });
+  }, [humanPlayer]);
 
   return (
     <section
@@ -1387,10 +1459,80 @@ export function GameBoard({
             </button>
           </div>
         )}
+
+        {!is3D && (
+          <div className="flex items-center gap-1">
+            {humanPlayer && (
+              <button
+                type="button"
+                onClick={() => {
+                  playCameraTick();
+                  focusHuman2D();
+                }}
+                title="Center on your pawn"
+                className="px-2 py-1 border halftone-border border-cream/20 bg-surface-raised text-[10px] font-semibold uppercase tracking-wider text-cream hover:border-brass hover:text-brass transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <Crosshair className="w-3 h-3" aria-hidden="true" />
+                Center
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                playCameraTick();
+                setZoom2D((z) => {
+                  const next = Number(Math.max(0.45, z - 0.15).toFixed(2));
+                  cam2DRef.current.zoom = next;
+                  return next;
+                });
+              }}
+              aria-label="Zoom out 2D board"
+              title="Zoom Out"
+              className="p-1.5 border halftone-border border-cream/20 bg-surface-raised text-cream hover:border-brass hover:text-brass transition-colors cursor-pointer"
+            >
+              <ZoomOut className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <span className="money text-[10px] font-semibold text-muted w-10 text-center tabular-nums">
+              {Math.round(zoom2D * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                playCameraTick();
+                setZoom2D((z) => {
+                  const next = Number(Math.min(2.4, z + 0.15).toFixed(2));
+                  cam2DRef.current.zoom = next;
+                  return next;
+                });
+              }}
+              aria-label="Zoom in 2D board"
+              title="Zoom In"
+              className="p-1.5 border halftone-border border-cream/20 bg-surface-raised text-cream hover:border-brass hover:text-brass transition-colors cursor-pointer"
+            >
+              <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playCameraTick();
+                cam2DRef.current = { x: 0, y: 0, zoom: 0.88 };
+                setPan2D({ x: 0, y: 0 });
+                setZoom2D(0.88);
+              }}
+              aria-label="Reset 2D view"
+              title="Fit Full Board"
+              className="px-2 py-1 border halftone-border border-cream/20 bg-surface-raised text-[10px] font-semibold uppercase tracking-wider text-muted hover:border-brass hover:text-brass transition-colors flex items-center gap-1 cursor-pointer"
+            >
+              <Compass className="w-3 h-3" aria-hidden="true" />
+              Reset
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Full-Viewport Open Stage */}
       <div
+        ref={stageRef}
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}
         onPointerUp={handleStagePointerUp}
@@ -1399,11 +1541,7 @@ export function GameBoard({
         onWheel={handleStageWheel}
         style={is3D ? { perspective: '1550px' } : undefined}
         className={`relative w-full flex-1 overflow-hidden flex items-center justify-center select-none ${
-          is3D
-            ? isDraggingCam
-              ? 'cursor-grabbing'
-              : 'cursor-grab'
-            : ''
+          isDraggingCam ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
         {/* Camera Transform Wrapper */}
@@ -1419,7 +1557,12 @@ export function GameBoard({
                     ? 'none'
                     : 'transform 1150ms cubic-bezier(0.25, 0.9, 0.3, 1), --cam-rot-x 1150ms cubic-bezier(0.25, 0.9, 0.3, 1), --cam-rot-z 1150ms cubic-bezier(0.25, 0.9, 0.3, 1)',
                 } as CSSProperties)
-              : undefined
+              : ({
+                  transform: `translate3d(${pan2D.x}px, ${pan2D.y}px, 0) scale(${zoom2D})`,
+                  transition: isDraggingCam
+                    ? 'none'
+                    : 'transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+                } as CSSProperties)
           }
           className={`relative ${
             is3D
@@ -1589,7 +1732,7 @@ export function GameBoard({
                           }}
                           className="absolute left-0 top-0 pointer-events-none"
                         >
-                          <div className="px-2 py-1 bg-primary text-on-primary border border-brass font-dots text-[9px] font-bold uppercase tracking-wider whitespace-nowrap shadow-[0_0_16px_rgba(244,216,138,0.85)] animate-think-bubble">
+                          <div className="px-2 py-1 bg-primary text-on-primary border border-brass text-[9px] font-bold uppercase tracking-wider whitespace-nowrap shadow-[0_0_16px_rgba(244,216,138,0.85)] animate-think-bubble">
                             Click ({gx}, {gy})
                           </div>
                         </div>
@@ -1793,8 +1936,12 @@ export function GameBoard({
           ) : (
             <span className="text-muted">
               {canMove
-                ? 'Click any highlighted square (1 tile away) to move.'
-                : 'Drag board to orbit · Hover a tile or Monument to inspect.'}
+                ? is3D
+                  ? 'Click any highlighted square (1 tile away) to move.'
+                  : 'Drag to pan · Scroll to zoom · Click a highlighted square to move.'
+                : is3D
+                  ? 'Drag board to orbit · Hover a tile or Monument to inspect.'
+                  : 'Drag to pan · Scroll to zoom · Hover a tile or Monument to inspect.'}
             </span>
           )}
         </div>

@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { ApiError } from '../api/client';
 import { NineWardsLogo } from '../components/NineWardsLogo';
-import { ThemeToggle } from '../components/ThemeToggle';
 import { BackgroundPaths } from '../components/visuals/BackgroundPaths';
 import { FloatingPawnsBackground } from '../components/visuals/FloatingPawnsBackground';
 import { useAuth } from '../context/useAuth';
@@ -163,16 +162,15 @@ export function LoginPage() {
             Home
           </Link>
           <div className="flex items-center gap-2.5">
-            <span className="font-dots text-[11px] text-muted">
+            <span className="text-[11px] text-muted">
               NINE WARDS · AUTH
             </span>
-            <ThemeToggle />
           </div>
         </div>
 
         {/* Masthead */}
         <header className="text-center border-b-2 halftone-border border-brass/55 pb-4 mb-6">
-          <div className="font-dots flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-brass mb-1.5">
+          <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-brass mb-1.5">
             <NineWardsLogo className="w-5 h-5 shrink-0" />
             <span>Nine Wards</span>
           </div>
@@ -187,23 +185,25 @@ export function LoginPage() {
         {/* 3D Flip Card */}
         <div className="perspective-1200">
           <div
-            className={`relative w-full min-h-[540px] preserve-3d transition-transform duration-700 ease-out ${
-              isFlipped ? 'rotate-y-180' : ''
+            className={`relative w-full min-h-[600px] preserve-3d flip-card-inner ${
+              isFlipped ? 'is-flipped' : ''
             }`}
           >
             {/* FRONT FACE: Sign In */}
             <section
               aria-label="Sign In"
               aria-hidden={isFlipped}
-              className="absolute inset-0 backface-hidden halftone-surface border-2 halftone-border border-cream/25 shadow-2xl p-6 sm:p-7 flex flex-col justify-between"
+              className={`absolute inset-0 flip-face-front halftone-surface border-2 halftone-border border-cream/25 shadow-xl p-6 sm:p-7 flex flex-col justify-between ${
+                isFlipped ? 'pointer-events-none' : ''
+              }`}
             >
               <div>
                 <div className="flex items-center justify-between border-b halftone-border border-cream/20 pb-3 mb-5">
-                  <span className="font-dots inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-accent">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-accent">
                     <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                     Sign In
                   </span>
-                  <span className="font-dots text-[10px] text-muted">
+                  <span className="text-[10px] text-muted">
                     CARD #01
                   </span>
                 </div>
@@ -292,7 +292,7 @@ export function LoginPage() {
                   type="button"
                   tabIndex={isFlipped ? -1 : 0}
                   onClick={() => flipTo(true)}
-                  className="font-dots font-bold text-brass hover:text-brass-light inline-flex items-center gap-1.5 cursor-pointer"
+                  className="font-bold text-brass hover:text-brass-light inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
                   Register
@@ -304,15 +304,17 @@ export function LoginPage() {
             <section
               aria-label="Register"
               aria-hidden={!isFlipped}
-              className="absolute inset-0 backface-hidden rotate-y-180 halftone-surface border-2 halftone-border border-brass/55 shadow-2xl p-6 sm:p-7 flex flex-col justify-between"
+              className={`absolute inset-0 flip-face-back halftone-surface border-2 halftone-border border-brass/55 shadow-xl p-6 sm:p-7 flex flex-col justify-between ${
+                !isFlipped ? 'pointer-events-none' : ''
+              }`}
             >
               <div>
                 <div className="flex items-center justify-between border-b halftone-border border-cream/20 pb-3 mb-4">
-                  <span className="font-dots inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brass">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brass">
                     <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                     Register
                   </span>
-                  <span className="font-dots text-[10px] text-muted">
+                  <span className="text-[10px] text-muted">
                     CARD #02
                   </span>
                 </div>
@@ -493,7 +495,7 @@ export function LoginPage() {
                   type="button"
                   tabIndex={isFlipped ? 0 : -1}
                   onClick={() => flipTo(false)}
-                  className="font-dots font-bold text-emerald-accent hover:text-cream inline-flex items-center gap-1.5 cursor-pointer"
+                  className="font-bold text-emerald-accent hover:text-cream inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
                   Back to Sign In

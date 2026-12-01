@@ -36,35 +36,6 @@
   --modal-backdrop: rgba(1, 7, 54, 0.8);
 }
 
-:root[data-theme="light"] {
-  --color-canvas: #E8E3D6;
-  --color-surface: #F6F3EB;
-  --color-surface-raised: #DAE7E3;
-  --color-cream: #0B1E36;
-  --color-muted: #355270;
-  --color-primary: #3368A0;
-  --color-primary-hover: #244F7E;
-  --color-on-primary: #F6F3EB;
-  --color-emerald-accent: #0E6B47;
-  --color-emerald-deep: #135E42;
-  --color-emerald-dark: #0D4430;
-  --color-brass: #1F5185;
-  --color-brass-light: #4F8CAD;
-  --color-crimson: #B0242D;
-
-  --halftone-dot-canvas: rgba(31, 81, 133, 0.13);
-  --halftone-dot-surface: rgba(31, 81, 133, 0.055);
-  --halftone-dot-surface-grad: rgba(102, 163, 191, 0.1);
-  --halftone-panel-bg: rgba(246, 243, 235, 0.97);
-  --halftone-dot-header-a: rgba(31, 81, 133, 0.16);
-  --halftone-dot-header-b: rgba(102, 163, 191, 0.14);
-  --halftone-header-bg: rgba(218, 231, 227, 0.95);
-  --halftone-dot-tile: rgba(11, 30, 54, 0.12);
-  --halftone-dot-btn: rgba(31, 81, 133, 0.1);
-  --halftone-dot-btn-hover: rgba(31, 81, 133, 0.19);
-  --modal-backdrop: rgba(1, 7, 54, 0.62);
-}
-
 @layer base {
   html,
   body {
@@ -79,7 +50,7 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-dots);
+    font-family: var(--font-sans);
     letter-spacing: -0.02em;
   }
 }
@@ -642,20 +613,33 @@
 
 /* 3D Flip Card Utilities */
 .perspective-1200 {
-  perspective: 1200px;
+  perspective: 1400px;
 }
 
 .preserve-3d {
   transform-style: preserve-3d;
+  will-change: transform;
 }
 
-.backface-hidden {
+.flip-card-inner {
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateY(0deg);
+}
+
+.flip-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face-front {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(1px);
 }
 
-.rotate-y-180 {
-  transform: rotateY(180deg);
+.flip-face-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg) translateZ(1px);
 }
 
 /* Tutorial Mini-Diagram Animations */

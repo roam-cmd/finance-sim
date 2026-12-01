@@ -468,7 +468,7 @@ export function InteractiveTutorialOverlay({
         <div className="flex items-center gap-2.5">
           <Sparkles className="w-4 h-4 text-brass shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-dots text-[10px] font-bold uppercase tracking-[0.2em] text-brass">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brass">
               {currentMeta.badge}
             </p>
             <h1 className="text-sm sm:text-base font-bold text-cream">
@@ -479,7 +479,7 @@ export function InteractiveTutorialOverlay({
 
         <div className="flex items-center gap-2">
           {mandatory ? (
-            <span className="px-2.5 py-1 border border-brass/50 bg-canvas/80 text-[10px] font-dots font-bold uppercase tracking-wider text-brass flex items-center gap-1.5">
+            <span className="px-2.5 py-1 border border-brass/50 bg-canvas/80 text-[10px] font-bold uppercase tracking-wider text-brass flex items-center gap-1.5">
               <Lock className="w-3 h-3" aria-hidden="true" />
               Required First-Play Tour
             </span>
@@ -546,7 +546,7 @@ export function InteractiveTutorialOverlay({
           <div className="fixed bottom-28 sm:bottom-16 left-4 z-30 max-w-md w-[calc(100%-2rem)]">
             <div className="halftone-panel backdrop-blur-sm border-2 halftone-border border-brass shadow-2xl p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-dots text-[10px] font-bold uppercase tracking-[0.18em] text-brass">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brass">
                   {currentMeta.badge}
                 </span>
                 <span className="money text-[11px] font-semibold text-muted">
@@ -701,7 +701,7 @@ export function InteractiveTutorialOverlay({
             <div className="animate-cta-pop halftone-panel backdrop-blur-sm border-2 halftone-border border-emerald-accent shadow-[0_0_28px_rgba(76,214,160,0.4)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-dots text-[10px] font-bold uppercase tracking-[0.18em] text-brass">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brass">
                     Turn Control
                   </span>
                   <span className="text-[11px] font-semibold px-2 py-0.5 border bg-emerald-deep/30 text-emerald-accent border-emerald-accent/45">

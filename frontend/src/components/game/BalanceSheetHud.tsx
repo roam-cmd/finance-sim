@@ -40,7 +40,7 @@ export const PersonalBalanceCard = memo(function PersonalBalanceCard({
             />
           </div>
           <div className="min-w-0">
-            <p className="font-dots text-[9px] font-bold uppercase tracking-[0.18em] text-brass">
+            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-brass">
               Personal Balance Sheet
             </p>
             <h2 className="text-base font-bold text-cream truncate">
@@ -145,7 +145,7 @@ export const TurnControlCard = memo(function TurnControlCard({
   return (
     <section className="halftone-panel backdrop-blur-xs border-2 halftone-border border-cream/30 p-4 shadow-xl space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-dots text-[11px] font-bold uppercase tracking-[0.18em] text-brass">
+        <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-brass">
           Turn Control
         </span>
         <span
@@ -226,7 +226,7 @@ export const OpponentsRecapCard = memo(function OpponentsRecapCard({
       aria-label="Opponents' Moves Recap"
       className="halftone-panel backdrop-blur-xs border-2 halftone-border border-cream/30 p-3.5 shadow-xl"
     >
-      <p className="font-dots text-[10px] font-bold uppercase tracking-[0.18em] text-brass mb-2 flex items-center gap-1.5">
+      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brass mb-2 flex items-center gap-1.5">
         <Coins className="w-3.5 h-3.5" aria-hidden="true" />
         Opponents&apos; Last Moves
       </p>
@@ -298,7 +298,7 @@ export const TableLedgerCard = memo(function TableLedgerCard({
       aria-label="Table Standings"
       className="halftone-panel backdrop-blur-xs border-2 halftone-border border-cream/30 p-4 shadow-xl"
     >
-      <p className="font-dots text-[11px] font-bold uppercase tracking-[0.18em] text-brass mb-2">
+      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brass mb-2">
         Table Ledger
       </p>
       <div className="overflow-x-auto">

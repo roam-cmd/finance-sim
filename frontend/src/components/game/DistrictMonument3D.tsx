@@ -149,7 +149,7 @@ export const DistrictMonument3D = memo(function DistrictMonument3D({
             <span style={{ color: badgeColor }} className="shrink-0">
               <DistrictMonumentIcon district={district} className="w-2.5 h-2.5" />
             </span>
-            <span className="font-dots text-[9px] font-bold uppercase tracking-wider text-cream leading-none">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-cream leading-none">
               {name}
             </span>
           </div>

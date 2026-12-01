@@ -31,7 +31,6 @@ const InteractiveTutorialOverlay = lazy(() =>
   })),
 );
 import { StageBanner, type StageBannerData } from '../components/game/StageBanner';
-import { ThemeToggle } from '../components/ThemeToggle';
 import { TutorialModal } from '../components/TutorialModal';
 import {
   DISTRICT_METADATA,
@@ -630,7 +629,7 @@ export function GamePage() {
               Hub
             </button>
             <div>
-              <p className="font-dots text-[10px] font-bold uppercase tracking-[0.2em] text-brass">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brass">
                 Match #{game.id} · Nine Wards
               </p>
               <h1 className="text-lg sm:text-xl font-bold text-cream">
@@ -666,8 +665,6 @@ export function GamePage() {
                 Final Summary
               </button>
             )}
-
-            <ThemeToggle />
 
             <button
               type="button"
@@ -765,7 +762,7 @@ export function GamePage() {
           <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-md">
             <div className="halftone-panel backdrop-blur-sm border-2 halftone-border border-crimson/65 px-4 py-3 flex items-center justify-between gap-3 shadow-xl">
               <div className="text-xs">
-                <p className="font-dots text-[10px] font-bold uppercase tracking-[0.16em] text-crimson">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-crimson">
                   Match Abandoned
                 </p>
                 <p className="text-cream/90 mt-0.5">
@@ -793,7 +790,7 @@ export function GamePage() {
               <div className="animate-cta-pop halftone-panel backdrop-blur-sm border-2 halftone-border border-emerald-accent shadow-[0_0_28px_rgba(76,214,160,0.38)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-dots text-[10px] font-bold uppercase tracking-[0.18em] text-brass">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brass">
                       Turn Control
                     </span>
                     <span className="text-[11px] font-semibold px-2 py-0.5 border bg-emerald-deep/30 text-emerald-accent border-emerald-accent/45">
@@ -870,7 +867,7 @@ export function GamePage() {
           !showLessonModal && (
             <div className="hidden lg:block fixed bottom-12 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
               <div className="halftone-panel backdrop-blur-xs border halftone-border border-cream/30 px-3.5 py-1.5 flex items-center gap-2.5 text-xs shadow-lg">
-                <span className="font-dots text-[10px] font-bold uppercase tracking-[0.18em] text-brass">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brass">
                   Turn Control
                 </span>
                 <span className="text-[11px] font-semibold px-2 py-0.5 border bg-canvas text-cream border-cream/20">
@@ -888,7 +885,7 @@ export function GamePage() {
           !showLessonModal &&
           !stageBanner && (
             <div className="hidden lg:block fixed bottom-12 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-              <div className="halftone-panel backdrop-blur-xs border halftone-border border-brass/50 px-3.5 py-1.5 flex items-center gap-2.5 text-[11px] font-dots font-bold uppercase tracking-[0.16em] text-brass shadow-lg">
+              <div className="halftone-panel backdrop-blur-xs border halftone-border border-brass/50 px-3.5 py-1.5 flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-brass shadow-lg">
                 <span>Turn Control</span>
                 <span className="px-2 py-0.5 border border-brass/35 bg-brass/15">
                   {botThinkingPlayerId !== null
@@ -979,7 +976,7 @@ export function GamePage() {
           className="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4"
         >
           <div className="w-full max-w-md halftone-surface border-2 halftone-border border-crimson/70 shadow-2xl p-6 text-cream">
-            <p className="font-dots text-[11px] font-bold uppercase tracking-[0.2em] text-crimson mb-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson mb-1">
               Abandon Match #{game.id}
             </p>
             <h2

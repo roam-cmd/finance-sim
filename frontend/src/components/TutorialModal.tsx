@@ -97,7 +97,7 @@ function TutorialVisualStage({ step }: { step: number }) {
           })}
         </div>
         <div className="space-y-1.5 text-[11px] text-muted">
-          <p className="font-dots text-xs font-bold text-brass uppercase tracking-wider">
+          <p className="text-xs font-bold text-brass uppercase tracking-wider">
             3×3 Sector Anatomy
           </p>
           <p>
@@ -161,7 +161,7 @@ function TutorialVisualStage({ step }: { step: number }) {
         </div>
 
         <div className="space-y-1.5 text-[11px] text-muted">
-          <p className="font-dots text-xs font-bold text-emerald-accent uppercase tracking-wider">
+          <p className="text-xs font-bold text-emerald-accent uppercase tracking-wider">
             1-Step Scout Ring
           </p>
           <p className="flex items-center gap-1.5">
@@ -191,17 +191,17 @@ function TutorialVisualStage({ step }: { step: number }) {
         <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
           <div className="border p-2.5 animate-tutorial-phase-1">
             <Compass className="w-4 h-4 mx-auto text-emerald-accent mb-1" />
-            <p className="font-dots font-bold text-cream">1. Move</p>
+            <p className="font-bold text-cream">1. Move</p>
             <p className="text-[10px] text-muted">Step 1 tile</p>
           </div>
           <div className="border p-2.5 animate-tutorial-phase-2">
             <BookOpen className="w-4 h-4 mx-auto text-brass mb-1" />
-            <p className="font-dots font-bold text-cream">2. Bulletin</p>
+            <p className="font-bold text-cream">2. Bulletin</p>
             <p className="text-[10px] text-muted">Read concept</p>
           </div>
           <div className="border p-2.5 animate-tutorial-phase-3">
             <Forward className="w-4 h-4 mx-auto text-emerald-accent mb-1" />
-            <p className="font-dots font-bold text-cream">3. Settle</p>
+            <p className="font-bold text-cream">3. Settle</p>
             <p className="text-[10px] text-muted">+Income · +2% Debt</p>
           </div>
         </div>
@@ -216,7 +216,7 @@ function TutorialVisualStage({ step }: { step: number }) {
       className="mb-4 border-2 halftone-border border-cream/20 bg-canvas/85 p-3 space-y-2.5 text-[11px]"
     >
       <div className="flex items-center justify-between">
-        <span className="font-dots text-emerald-accent font-bold uppercase tracking-wider">
+        <span className="text-emerald-accent font-bold uppercase tracking-wider">
           You · Net Worth Lead
         </span>
         <span className="money text-emerald-accent font-semibold">+$18,400</span>
@@ -225,7 +225,7 @@ function TutorialVisualStage({ step }: { step: number }) {
         <div className="h-full w-4/5 bg-emerald-accent halftone-tile-wash animate-tutorial-bar" />
       </div>
       <div className="flex items-center justify-between pt-1">
-        <span className="font-dots text-crimson font-bold uppercase tracking-wider">
+        <span className="text-crimson font-bold uppercase tracking-wider">
           Sudden Death Risk
         </span>
         <span className="money text-crimson">Cash &lt; $0 &amp; Net &lt; $0</span>
@@ -267,7 +267,7 @@ export function TutorialModal({ onClose }: TutorialModalProps) {
       <div className="w-full max-w-lg halftone-surface border-2 halftone-border border-brass/75 shadow-2xl p-6 sm:p-7 my-auto text-cream">
         <div className="flex items-start justify-between gap-4 border-b halftone-border border-cream/20 pb-3 mb-4">
           <div>
-            <p className="font-dots text-[11px] font-bold uppercase tracking-[0.2em] text-brass">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brass">
               {current.eyebrow}
             </p>
             <h2
