@@ -1,0 +1,5 @@
+frontend/** linguist-detectable=false
+*.ts linguist-detectable=false
+*.tsx linguist-detectable=false
+*.mts linguist-detectable=false
+*.cts linguist-detectable=false
