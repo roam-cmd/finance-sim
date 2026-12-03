@@ -1,8 +1,23 @@
-# Nine Wards — Personal Finance & Urban Economics Simulator
+<div align="center">
 
-**Live Demo:** [https://ninewards.duckdns.org](https://ninewards.duckdns.org)
+<img src="frontend/public/favicon.svg" alt="Nine Wards Logo" width="110" height="110" />
 
-![Nine Wards Gameplay Demo](docs/demo.gif)
+<h1>Nine Wards: Finance Simulator</h1>
+
+<p><strong>Master real-world banking, debt compounding, and urban economics in a 20-round turn-based strategy game across nine living wards.</strong></p>
+
+<p>
+  <a href="https://ninewards.duckdns.org"><img src="https://img.shields.io/badge/PLAY_LIVE-NINEWARDS.DUCKDNS.ORG-1E6E55?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Play Live" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-144A39?style=for-the-badge" alt="MIT License" /></a>
+</p>
+
+</div>
+
+---
+
+<div align="center">
+  <img src="docs/demo.gif" alt="Nine Wards Gameplay Demo" />
+</div>
 
 Nine Wards is a full-stack, turn-based personal finance strategy game built with **FastAPI**, **SQLModel**, **PostgreSQL 16**, **React + TypeScript**, and deployed on **AWS EC2** behind **Nginx + Let's Encrypt HTTPS** with **GitHub Actions CI/CD**.
 
