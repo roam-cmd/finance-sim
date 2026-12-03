@@ -18,13 +18,14 @@ export function NineWardsLogo({ className = 'w-6 h-6' }: NineWardsLogoProps) {
     >
       {/* Outer dotted press frame */}
       <rect
-        x="1.5"
-        y="1.5"
-        width="33"
-        height="33"
+        x="2"
+        y="2"
+        width="32"
+        height="32"
         stroke="var(--color-brass)"
         strokeWidth="1.5"
-        strokeDasharray="2 2"
+        strokeDasharray="1.5 2.5"
+        strokeDashoffset="0.75"
         opacity="0.85"
       />
 
